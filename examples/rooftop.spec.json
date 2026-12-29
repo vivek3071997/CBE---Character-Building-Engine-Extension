@@ -1,0 +1,131 @@
+{
+  "spec": 1,
+  "name": "CBE rooftop duel",
+  "format": "16:9",
+  "palette": {
+    "background": "#1d3f66",
+    "accent": "#ff8a1f",
+    "secondary": "#17a2a8",
+    "text": "#fff6e0"
+  },
+  "extensions": [
+    "cbe@^0"
+  ],
+  "seed": 7,
+  "scenes": [
+    {
+      "id": "flight",
+      "duration": 2.4,
+      "background": {
+        "type": "linear",
+        "color": "#3f93c8",
+        "color2": "#f6b7a0",
+        "angle": 90
+      },
+      "components": [
+        {
+          "use": "cbe.character",
+          "id": "hero",
+          "character": "ace",
+          "look": "c0a8c2c2",
+          "x": 120,
+          "y": 900,
+          "height": 620,
+          "shadow": false,
+          "actions": [
+            {
+              "at": 0,
+              "do": "fly",
+              "to": [
+                1800,
+                700
+              ],
+              "dur": 2.4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "duel",
+      "duration": 4.6,
+      "background": {
+        "type": "linear",
+        "color": "#f7c948",
+        "color2": "#e8743b",
+        "angle": 90
+      },
+      "camera": {
+        "shakes": [
+          {
+            "t": 0.85,
+            "dur": 0.25,
+            "amp": 8
+          },
+          {
+            "t": 1.95,
+            "dur": 0.4,
+            "amp": 18
+          }
+        ]
+      },
+      "components": [
+        {
+          "use": "cbe.duel",
+          "id": "fight",
+          "a": "ace",
+          "lookA": "c0a8c2c2",
+          "b": "rook",
+          "lookB": "ddefe840",
+          "y": 980,
+          "height": 660,
+          "at": 0.5,
+          "beats": [
+            {
+              "by": "a",
+              "do": "punch",
+              "result": "block"
+            },
+            {
+              "by": "b",
+              "do": "punch",
+              "result": "hit"
+            },
+            {
+              "by": "a",
+              "do": "kick",
+              "result": "hit"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "closeup",
+      "duration": 2.2,
+      "background": {
+        "type": "linear",
+        "color": "#17a2a8",
+        "color2": "#1d3f66",
+        "angle": 90
+      },
+      "components": [
+        {
+          "use": "cbe.portrait",
+          "id": "face",
+          "character": "ace",
+          "look": "c0a8c2c2",
+          "mood": "grit",
+          "moods": [
+            {
+              "at": 1.2,
+              "mood": "smirk"
+            }
+          ],
+          "size": 980,
+          "y": 590
+        }
+      ]
+    }
+  ]
+}

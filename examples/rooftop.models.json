@@ -1,0 +1,29 @@
+{
+  "note": "Models the user approved from PNG model sheets (scripts/extensions.cjs). Delete an entry to require approval again.",
+  "approved": [
+    {
+      "use": "cbe.character",
+      "id": "hero",
+      "subject": "character",
+      "key": "0843aa7ddef97f",
+      "png": "rooftop.hero.model.png",
+      "approvedAt": "2026-12-29T15:28:43.468Z"
+    },
+    {
+      "use": "cbe.duel",
+      "id": "fight",
+      "subject": "character",
+      "key": "1407b7dc267c6e",
+      "png": "rooftop.fight.model.png",
+      "approvedAt": "2026-12-29T15:28:43.469Z"
+    },
+    {
+      "use": "cbe.portrait",
+      "id": "face",
+      "subject": "character",
+      "key": "171dad47e454a8",
+      "png": "rooftop.face.model.png",
+      "approvedAt": "2026-12-29T15:28:43.469Z"
+    }
+  ]
+}

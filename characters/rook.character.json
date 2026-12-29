@@ -1,0 +1,42 @@
+{
+  "cbe": 1,
+  "id": "rook",
+  "name": "Rook",
+  "body": {
+    "gender": 1,
+    "age": 0.6,
+    "muscle": 1,
+    "weight": 0.85,
+    "height": 0.78,
+    "proportions": 0.6,
+    "ancestry": { "caucasian": 0.5, "african": 0.5 },
+    "targets": { "torso/torso-muscle-dorsi-incr": 1, "torso/torso-muscle-pectoral-incr": 0.7, "torso/measure-shoulder-dist-incr": 0.9, "torso/torso-scale-horiz-incr": 0.4, "arms/l-upperarm-muscle-incr": 1, "arms/r-upperarm-muscle-incr": 1, "arms/l-lowerarm-muscle-incr": 1, "arms/r-lowerarm-muscle-incr": 1, "arms/l-upperarm-shoulder-muscle-incr": 1, "arms/r-upperarm-shoulder-muscle-incr": 1, "head/head-scale-horiz-decr": 0.4, "head/head-scale-vert-decr": 0.4, "head/head-scale-depth-decr": 0.4, "chin/chin-width-incr": 0.9, "chin/chin-prominent-incr": 0.6, "forehead/forehead-trans-forward": 0.6 }
+  },
+  "skin": "#7d9bb8",
+  "eyes": { "iris": "#d8a200", "lens": "#fff2b0", "glow": 0 },
+  "mask": "none",
+  "sleeves": "none",
+  "materials": {
+    "primary": { "color": "#8a3fae", "metallic": 0, "roughness": 0.4, "glow": 0 },
+    "secondary": { "color": "#4a4560", "metallic": 0, "roughness": 0.4, "glow": 0 },
+    "accent": { "color": "#c9ccd6", "metallic": 0.8, "roughness": 0.3, "glow": 0 }
+  },
+  "zones": { "sides": "secondary", "hips": "secondary" },
+  "weave": "rubber",
+  "armour": [
+    { "part": "bracers", "material": "secondary", "thickness": 0.008 },
+    { "part": "fins", "material": "accent", "thickness": 0.006 },
+    { "part": "belt", "material": "secondary", "detail": "accent", "thickness": 0.007 },
+    { "part": "boots", "material": "secondary", "from": 0.3 }
+  ],
+  "emblem": { "shape": "none" },
+  "persona": {
+    "tempo": 0.8,
+    "sounds": { "hit": "explosion", "step": "land", "land": "explosion", "swing": "whoosh" }
+  },
+  "render": {
+    "facings": ["left"],
+    "size": 900
+  },
+  "license": { "author": "Motion Forge contributors", "license": "CC0-1.0", "originality": "original design" }
+}

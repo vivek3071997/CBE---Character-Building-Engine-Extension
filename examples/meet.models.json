@@ -1,0 +1,29 @@
+{
+  "note": "Models the user approved from PNG model sheets (scripts/extensions.cjs). Delete an entry to require approval again.",
+  "approved": [
+    {
+      "use": "cbe.character",
+      "id": "ace",
+      "subject": "character",
+      "key": "0843aa7ddef97f",
+      "png": "meet.ace.model.png",
+      "approvedAt": "2026-12-29T15:28:53.605Z"
+    },
+    {
+      "use": "cbe.character",
+      "id": "juno",
+      "subject": "character",
+      "key": "18b2e65558b86e",
+      "png": "meet.juno.model.png",
+      "approvedAt": "2026-12-29T15:28:53.606Z"
+    },
+    {
+      "use": "cbe.character",
+      "id": "rook",
+      "subject": "character",
+      "key": "0297de491cb5c6",
+      "png": "meet.rook.model.png",
+      "approvedAt": "2026-12-29T15:28:53.606Z"
+    }
+  ]
+}

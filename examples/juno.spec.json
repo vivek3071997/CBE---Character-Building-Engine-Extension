@@ -1,0 +1,92 @@
+{
+  "spec": 1,
+  "name": "CBE Juno arrives",
+  "format": "16:9",
+  "palette": {
+    "background": "#1d3f66",
+    "accent": "#ff8a1f",
+    "secondary": "#17a2a8",
+    "text": "#fff6e0"
+  },
+  "extensions": [
+    "cbe@^0"
+  ],
+  "seed": 7,
+  "scenes": [
+    {
+      "id": "arrive",
+      "duration": 4,
+      "background": {
+        "type": "linear",
+        "color": "#8fb7c9",
+        "color2": "#d9c7a8",
+        "angle": 90
+      },
+      "components": [
+        {
+          "use": "cbe.character",
+          "id": "juno",
+          "character": "juno",
+          "look": "d3c19d2b",
+          "x": 330,
+          "y": 960,
+          "height": 640,
+          "actions": [
+            {
+              "at": 0,
+              "do": "run",
+              "to": [
+                800,
+                960
+              ],
+              "dur": 0.59
+            },
+            {
+              "at": 0.6,
+              "do": "leap",
+              "to": [
+                1150,
+                960
+              ]
+            },
+            {
+              "at": 1.5,
+              "do": "land"
+            },
+            {
+              "at": 2.7,
+              "do": "kick"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "closeup",
+      "duration": 2,
+      "background": {
+        "type": "linear",
+        "color": "#ff5a36",
+        "color2": "#f7c325",
+        "angle": 90
+      },
+      "components": [
+        {
+          "use": "cbe.portrait",
+          "id": "face",
+          "character": "juno",
+          "look": "d3c19d2b",
+          "mood": "neutral",
+          "moods": [
+            {
+              "at": 0.9,
+              "mood": "smirk"
+            }
+          ],
+          "size": 980,
+          "y": 590
+        }
+      ]
+    }
+  ]
+}

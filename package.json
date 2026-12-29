@@ -1,0 +1,13 @@
+{
+  "name": "motion-forge-cbe",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Character Builder Engine: a character extension for Motion Forge (WMGE)",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/schema.test.cjs tests/runtime.test.cjs tests/contract.test.cjs",
+    "doctor": "node scripts/cbe.cjs doctor",
+    "bundle": "node scripts/cbe.cjs bundle"
+  },
+  "engines": { "node": ">=20" }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "cbe",
+  "name": "Character Builder Engine",
+  "subject": "character",
+  "version": "0.1.0",
+  "api": 1,
+  "main": "dist/cbe.js",
+  "license": "MIT",
+  "description": "Original comic-book heroes and villains in flexible rubber suits: inked 3D bodies that stretch, squash and fold, with capes, expressions and an action library.",
+  "example": "examples/rooftop.spec.json"
+}

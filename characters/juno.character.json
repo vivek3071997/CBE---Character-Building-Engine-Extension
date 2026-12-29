@@ -1,0 +1,46 @@
+{
+  "cbe": 1,
+  "id": "juno",
+  "name": "Juno",
+  "body": {
+    "gender": 0.0,
+    "age": 0.5,
+    "muscle": 0.8,
+    "weight": 0.45,
+    "height": 0.6,
+    "proportions": 0.9,
+    "cupsize": 0.4,
+    "firmness": 0.8,
+    "ancestry": { "african": 1 },
+    "targets": { "torso/torso-muscle-dorsi-incr": 0.3, "arms/l-upperarm-muscle-incr": 0.4, "arms/r-upperarm-muscle-incr": 0.4, "head/head-scale-horiz-decr": 0.2, "head/head-scale-vert-decr": 0.2, "head/head-scale-depth-decr": 0.2 }
+  },
+  "skin": "#8a5230",
+  "eyes": { "iris": "#3a1f10" },
+  "hair": { "style": "afro", "color": "#17100e" },
+  "mask": "none",
+  "headband": "secondary",
+  "sleeves": "short",
+  "materials": {
+    "primary": { "color": "#25477c", "metallic": 0, "roughness": 0.4, "glow": 0 },
+    "secondary": { "color": "#ff5a36", "metallic": 0, "roughness": 0.4, "glow": 0 },
+    "accent": { "color": "#f7c325", "metallic": 0, "roughness": 0.4, "glow": 0 },
+    "steel": { "color": "#b9c4d2", "metallic": 0.9, "roughness": 0.3, "glow": 0 }
+  },
+  "zones": { "yoke": "accent", "front": "accent", "hips": "secondary" },
+  "weave": "rubber",
+  "armour": [
+    { "part": "gloves", "material": "secondary", "from": 0.7 },
+    { "part": "bracers", "material": "steel", "thickness": 0.005 },
+    { "part": "boots", "material": "secondary", "from": 0.25 }
+  ],
+  "emblem": { "shape": "none" },
+  "persona": {
+    "tempo": 1.2,
+    "sounds": { "hit": "bonk", "step": "tick", "land": "land", "swing": "whooshUp" }
+  },
+  "render": {
+    "facings": ["right"],
+    "size": 900
+  },
+  "license": { "author": "Motion Forge contributors", "license": "CC0-1.0", "originality": "original design" }
+}

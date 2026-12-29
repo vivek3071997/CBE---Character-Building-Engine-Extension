@@ -1,0 +1,9 @@
+node_modules/
+build/
+exports/
+tools/
+examples/*.model.png
+examples/*.motion.json
+cbe.config.local.json
+__pycache__/
+*.models.pending.json

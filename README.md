@@ -1,0 +1,94 @@
+# Character Builder Engine (CBE)
+
+A [Motion Forge / WMGE](https://github.com/vivek3071997/WMGE---Web-Motion-Graphics-Engine) extension with one subject: **characters**. It builds original comic-book heroes and villains in flexible rubber suits, and gives them an action library you direct from a short JSON spec.
+
+![Ace, Juno and Rook in action](docs/actions.png)
+
+Everything runs on your own computer. There are no API keys, no AI model downloads and no running costs.
+
+## Use the included characters
+
+You need only Node 20+ and a Motion Forge checkout next to this folder. Blender is **not** needed.
+
+```sh
+cd WMGE---Web-Motion-Graphics-Engine
+node scripts/extensions.cjs install ../motion-forge-cbe --link
+node scripts/extensions.cjs preview ../motion-forge-cbe/examples/rooftop.spec.json   # model sheets to approve
+node scripts/extensions.cjs approve ../motion-forge-cbe/examples/rooftop.spec.json   # after you like them
+node scripts/compose.cjs ../motion-forge-cbe/examples/rooftop.spec.json --video
+```
+
+```jsonc
+{ "use": "cbe.character", "id": "hero", "character": "ace", "look": "c0a8c2c2", "x": 330, "y": 960, "height": 640,
+  "actions": [{ "at": 0, "do": "run", "to": [800, 960] }, { "at": 0.6, "do": "leap", "to": [1150, 960] }, { "at": 2.7, "do": "kick" }] }
+```
+
+| Component | What it does |
+| --- | --- |
+| `cbe.character` | One character. Loops: `idle guard run hover fly`. One-shots: `punch kick block hit leap land`. `x, y` is the feet position. |
+| `cbe.duel` | Two characters trade blows. Reactions, knockback, impact flash and sound land on the contact frame. |
+| `cbe.portrait` | A bust with `neutral grit shout smirk` expressions, for panels and dialogue. |
+
+`node scripts/cbe.cjs list` prints each character's `look`. The look is a fingerprint of the design you approved, so a changed design can never slip into a clip.
+
+## Make your own character
+
+This needs two free tools, once:
+
+1. [Blender 4.5 LTS](https://www.blender.org/download/lts/4-5/) (the portable zip is fine).
+2. The [MPFB](https://extensions.blender.org/add-ons/mpfb/) extension, installed in that Blender.
+
+If Blender is not in its usual place, create `cbe.config.local.json` with `{ "blender": "<path to blender>" }`. Check the setup with `node scripts/cbe.cjs doctor`.
+
+```sh
+node scripts/cbe.cjs new vega --from juno    # then edit characters/vega.character.json
+node scripts/cbe.cjs draft vega              # under a minute: build/vega-draft-0/sheet.png
+node scripts/cbe.cjs approve vega            # only when you like the sheet
+node scripts/cbe.cjs build vega              # renders every action and rebuilds dist/cbe.js
+```
+
+In Claude Code, Cursor or a similar tool, just describe the character: [AGENTS.md](AGENTS.md) tells the agent to do these steps and to stop for your approval.
+
+What you can set (every field is validated, and errors name the field):
+
+- **Body:** build, muscle, weight, height, proportions, age (adults only) and MakeHuman shape targets.
+- **Suit:** colour zones, sleeves, `weave`, gloves, boots, belt, bracers, fins, optional armour plates, emblem, cape with scarf collar.
+- **Head:** cowl, domino mask or helmet, hair (including afro), headband, eye colours.
+- **Print style:** `ink`, `black`, `shadow`, `halftone`, `dots`, `gloss`, `feather`, `muscle`, `folds`, or `"render": "real"` for a non-comic finish.
+- **Persona:** tempo and sounds.
+
+`node scripts/cbe.cjs glb <id>` also exports a rigged, animated, Draco-compressed `.glb` for other 3D tools. Its materials are plain; the comic finish exists only in the rendered frames.
+
+## What it adds beyond the core
+
+| Area | How |
+| --- | --- |
+| Form | A full human body with real muscles, hands and faces, in every view |
+| Behaviour | Rubber: limbs and spine stretch and thin on fast moves, joints keep their volume, the suit relaxes into smooth bends |
+| Surface | Folds appear only where the suit is measurably compressed; glossy highlights; halftone |
+| Line | Ink contours of varying weight, spotted blacks, lines in muscle valleys |
+| Motion | Simulated capes; a seamless streaming cape in flight |
+| Identity | One character file gives the same person in every clip |
+
+## Budgets
+
+A character is drawn as pictures, one image layer per *different* frame. Repeats are free.
+
+| Limit | Value |
+| --- | --- |
+| Frames per action | 7–12 |
+| Different frames in one project | 96 (the engine allows 100 images) |
+| Layers per scene | 400 (engine limit); a full duel uses under 100 |
+| Runtime code | under 150 KB, plus the picture packs |
+
+Detail levels: `hero` (body up to 900 px tall frame, sharp at 1080p full figure), `mid` and `far` use the same pictures at a smaller `height`, at the same layer cost. For larger close-ups use `cbe.portrait`, or raise `render.size` and rebuild. Characters face the way they were built (`render.facings`); add `"left"` or `"right"` to get both.
+
+**Model sheet views:** front, three-quarter, side, back, neutral portrait, shouting portrait.
+
+## Tests
+
+`npm test` checks sources, packs, timing, determinism and budgets. If a Motion Forge checkout sits next to this folder (or `WMGE_ROOT` points to one), it also compiles every example with it.
+
+## Licence
+
+Code: [MIT](LICENSE). The three included characters are original designs released under CC0-1.0. Blender and MPFB are separate GPL programs that you install yourself; none of their code is included. See [THIRD_PARTY.md](THIRD_PARTY.md) and the [reviewed plan](docs/PLAN.md).

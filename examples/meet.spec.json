@@ -1,0 +1,80 @@
+{
+  "spec": 1,
+  "name": "CBE cast",
+  "format": "16:9",
+  "palette": {
+    "background": "#1d3f66",
+    "accent": "#ff8a1f",
+    "secondary": "#17a2a8",
+    "text": "#fff6e0"
+  },
+  "extensions": [
+    "cbe@^0"
+  ],
+  "seed": 7,
+  "scenes": [
+    {
+      "id": "ace",
+      "duration": 2,
+      "background": {
+        "type": "linear",
+        "color": "#3f93c8",
+        "color2": "#f6b7a0",
+        "angle": 90
+      },
+      "components": [
+        {
+          "use": "cbe.character",
+          "id": "ace",
+          "character": "ace",
+          "look": "c0a8c2c2",
+          "view": "three-quarter",
+          "height": 860,
+          "y": 1000
+        }
+      ]
+    },
+    {
+      "id": "juno",
+      "duration": 2,
+      "background": {
+        "type": "linear",
+        "color": "#8fb7c9",
+        "color2": "#d9c7a8",
+        "angle": 90
+      },
+      "components": [
+        {
+          "use": "cbe.character",
+          "id": "juno",
+          "character": "juno",
+          "look": "d3c19d2b",
+          "view": "three-quarter",
+          "height": 860,
+          "y": 1000
+        }
+      ]
+    },
+    {
+      "id": "rook",
+      "duration": 2,
+      "background": {
+        "type": "linear",
+        "color": "#f7c948",
+        "color2": "#e8743b",
+        "angle": 90
+      },
+      "components": [
+        {
+          "use": "cbe.character",
+          "id": "rook",
+          "character": "rook",
+          "look": "ddefe840",
+          "view": "three-quarter",
+          "height": 860,
+          "y": 1000
+        }
+      ]
+    }
+  ]
+}
