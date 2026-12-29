@@ -6,7 +6,7 @@
   else if (root.MotionForgeExtensions) root.MotionForgeExtensions.register(ext);
 })(typeof globalThis !== "undefined" ? globalThis : this, function (PACKS) {
   "use strict";
-  const VERSION = "0.2.0";
+  const VERSION = "0.2.1";
   const LOOPS = ["idle", "guard", "run", "hover", "fly"], SHOTS = ["punch", "kick", "block", "hit", "leap", "land"], ACTIONS = [...LOOPS, ...SHOTS];
   const VIEWS = ["front", "three-quarter", "side", "back"], MOODS = ["neutral", "grit", "shout", "smirk"];
   const MAX_ASSETS = 96; // the engine allows 100 per project; leave room for a logo or two
@@ -67,7 +67,7 @@
       const to = a.to ? pt(a.to, `actions[${i}].to`) : null;
       let dur = a.dur;
       if (dur !== undefined) num(dur, 0.05, 120, `actions[${i}].dur`);
-      if (to) {
+      if (to && a.do !== "leap") {
         const d = Math.hypot(to[0] - pos[0], to[1] - pos[1]);
         if (dur === undefined) dur = LOOPS.includes(a.do) ? Math.max(0.2, d / (speed[a.do] * height * tempo)) : len(a.do) * (a.do === "leap" ? 1 : 0.6);
         const t0 = a.do === "leap" ? a.at + len("leap") * 0.32 : a.at, t1 = Math.min(a.at + dur, stop);
@@ -86,6 +86,30 @@
         }
         return t1;
       };
+      if (a.do === "leap") {
+        /* A jump is one continuous arc: crouch and push off at the clip's own speed, then the airborne drawings are
+           spread over the whole flight so the pose never freezes, and the landing's contact frame falls exactly
+           on touchdown. With a "land" action next, its time decides the flight; otherwise dur (default: the
+           clip's length) does, and a landing is added. */
+        const lc = clip("land"), lead = len("land") * (lc.contact ?? 0.2), take = a.at + len("leap") * 0.32;
+        const next = list[i + 1] && list[i + 1].do === "land" ? list[i + 1] : null;
+        let air = next ? next.at : Math.max(take + 0.05, a.at + (dur ?? len("leap")) - lead);
+        if (air <= take + 1e-3) fail(`actions[${i}]: the landing comes before the take-off (${r3(take)} s); move the "land" later.`);
+        air = Math.min(air, end);
+        if (to) { moves.push({ t0: take, t1: air + lead, from: pos, to, arc: a.arc ?? height * 0.35, ballistic: true }); pos = to; }
+        // drawings: real speed up to take-off, then stretched (never squeezed) to fill the flight
+        const st = Math.min(step, Math.max(1, c.frames - 1)), k = Math.round((c.frames - 1) * 0.32), idx = [];
+        for (let n = 0; n < c.frames - 1; n += st) idx.push(n);
+        idx.push(c.frames - 1);
+        const pre = idx.filter((n) => n < k), post = idx.filter((n) => n >= k), fd = 1 / (c.fps * tempo);
+        let t = a.at;
+        for (const n of pre) { const e = Math.min(air, t + st * fd); if (t < air - 1e-6) frames.push({ clip: "leap", i: n, t0: t, t1: e }); t = e; }
+        const span = Math.max(air - t, 0), each = Math.max(span / post.length, st * fd);
+        post.forEach((n, j) => { const t0 = t + j * each, t1 = j === post.length - 1 ? air : Math.min(air, t0 + each); if (t0 < air - 1e-6) frames.push({ clip: "leap", i: n, t0, t1 }); });
+        cues.push({ t: take, kind: "swing" });
+        if (!next && air < stop - 1e-6) list.splice(i + 1, 0, { at: air, do: "land", arc: null, hit: false });
+        continue;
+      }
       if (LOOPS.includes(a.do)) {
         rest = a.do === "run" || a.do === "fly" ? "idle" : a.do;
         // a move that arrives early settles into the resting loop
@@ -97,15 +121,10 @@
       } else {
         if (["punch", "kick", "block", "hit"].includes(a.do)) rest = "guard";
         if (a.do === "land") rest = "idle";
-        const hold = a.do === "leap" && i + 1 < list.length && list[i + 1].do === "land";   // stay airborne until the landing
-        const done = show(a.do, a.at, stop, false, hold);
-        if (a.do === "leap") cues.push({ t: a.at + len("leap") * 0.32, kind: "swing" });
+        const done = show(a.do, a.at, stop, false, false);
         if (a.do === "punch" || a.do === "kick") { cues.push({ t: a.at + len(a.do) * c.contact * 0.6, kind: "swing" }); if (a.hit) cues.push({ t: a.at + len(a.do) * c.contact, kind: "hit" }); }
         if (a.do === "land") cues.push({ t: a.at + len("land") * c.contact, kind: "land" });
-        if (done < stop - 1e-6) {
-          if (a.do === "leap") { list.splice(i + 1, 0, { at: done, do: "land", arc: null, hit: false }); continue; }
-          show(rest, done, stop, true);
-        }
+        if (done < stop - 1e-6) show(rest, done, stop, true);
       }
     }
     return { frames, moves, cues: cues.filter((q) => q.t < end), facing };
@@ -115,7 +134,16 @@
     let q = origin, lift = 0;
     for (const m of moves) {
       if (t < m.t0) break;
-      const u = Math.min(1, (t - m.t0) / (m.t1 - m.t0)), e = m.loop ? u : u * u * (3 - 2 * u);
+      const u = Math.min(1, (t - m.t0) / (m.t1 - m.t0));
+      if (m.ballistic) {
+        // a thrown body: steady across, a parabola up and down (gravity) with its top `arc` px above the higher end
+        const y0 = m.from[1], y1 = m.to[1], top = Math.min(y0, y1) - Math.max(0, m.arc), r0 = Math.sqrt(y0 - top), r1 = Math.sqrt(y1 - top);
+        const yl = y0 + (y1 - y0) * u, yb = r0 + r1 > 0 ? top + (r0 + r1) ** 2 * (u - r0 / (r0 + r1)) ** 2 : yl;
+        q = [m.from[0] + (m.to[0] - m.from[0]) * u, yl];
+        lift = yl - yb;
+        continue;
+      }
+      const e = m.loop ? u : u * u * (3 - 2 * u);
       q = [m.from[0] + (m.to[0] - m.from[0]) * e, m.from[1] + (m.to[1] - m.from[1]) * e];
       lift = m.arc * 4 * u * (1 - u);
     }

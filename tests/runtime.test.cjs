@@ -60,3 +60,22 @@ test("stepping keeps the timing and uses fewer pictures", () => {
   assert.equal(lastPunch(two).i, ace.clips.punch.frames - 1, "a one-shot still ends on its last pose");
   assert.ok(Math.abs(lastPunch(two).t0 - lastPunch(one).t0) < 2 / ace.clips.punch.fps + 1e-6);
 });
+test("a leap is one arc: no frozen pose in the air and touchdown on the landing's contact frame", () => {
+  const land = ace.clips.land, lead = (land.frames / (land.fps * opt.tempo)) * land.contact;
+  for (const L of [0.7, 1.4]) {   // short and long flights
+    const pl = plan(ace, [{ at: 0, do: "leap", to: [900, 800], arc: 200 }, { at: L, do: "land" }], opt);
+    const air = pl.frames.filter((f) => f.clip === "leap");
+    assert.ok(Math.abs(air[air.length - 1].t1 - L) < 1e-6, "airborne drawings last until the landing");
+    assert.ok(Math.max(...air.map((f) => f.t1 - f.t0)) < 3.01 / 30, `no pose held longer than 3 video frames (flight ${L} s)`);
+    const touch = pl.cues.find((q) => q.kind === "land").t;
+    assert.ok(Math.abs(touch - (L + lead)) < 1e-9);
+    const [x, y, lift] = rootAt(pl.moves, opt.origin, touch);
+    assert.deepEqual([Math.round(x), Math.round(y - lift)], [900, 800], "the feet reach the target exactly at touchdown");
+    const [, yb, lb] = rootAt(pl.moves, opt.origin, (pl.moves[0].t0 + touch) / 2);
+    assert.ok(yb - lb < 800 - 150, "the body rises above both ends of the jump");
+  }
+  // a drop (no arc) accelerates like a fall
+  const pl = plan(ace, [{ at: 0, do: "leap", to: [100, 900], arc: 0 }, { at: 1, do: "land" }], { ...opt, origin: [100, -300] });
+  const m = pl.moves[0], yAt = (u) => { const [, y, l] = rootAt(pl.moves, [100, -300], m.t0 + (m.t1 - m.t0) * u); return y - l; };
+  assert.ok(yAt(1) - yAt(0.5) > 2 * (yAt(0.5) - yAt(0)), "falls faster near the ground");
+});

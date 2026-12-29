@@ -2,7 +2,7 @@
   "id": "cbe",
   "name": "Character Builder Engine",
   "subject": "character",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "api": 1,
   "main": "dist/cbe.js",
   "license": "MIT",

@@ -26,7 +26,7 @@ node scripts/compose.cjs ../motion-forge-cbe/examples/rooftop.spec.json --video
 
 | Component | What it does |
 | --- | --- |
-| `cbe.character` | One character. Loops: `idle guard run hover fly`. One-shots: `punch kick block hit leap land`. `x, y` is the feet position. |
+| `cbe.character` | One character. Loops: `idle guard run hover fly`. One-shots: `punch kick block hit leap land`. `x, y` is the feet position. A `leap` with `to` flies one arc (`arc` px above the higher end; `0` for a drop that falls faster near the ground). With a `land` action next, the airborne drawings fill the whole flight and the feet touch down on the landing's contact frame. |
 | `cbe.duel` | Two characters trade blows. Reactions, knockback, impact flash and sound land on the contact frame. |
 | `cbe.portrait` | A bust with `neutral grit shout smirk` expressions, for panels and dialogue. |
 

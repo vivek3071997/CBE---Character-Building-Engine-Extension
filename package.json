@@ -1,6 +1,6 @@
 {
   "name": "motion-forge-cbe",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Character Builder Engine: a character extension for Motion Forge (WMGE)",
   "license": "MIT",
