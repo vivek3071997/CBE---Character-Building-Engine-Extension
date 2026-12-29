@@ -11,6 +11,7 @@ Everything runs on your own computer. There are no API keys, no AI model downloa
 You need only Node 20+ and a Motion Forge checkout next to this folder. Blender is **not** needed.
 
 ```sh
+git clone https://github.com/vivek3071997/CBE---Character-Building-Engine-Extension.git motion-forge-cbe
 cd WMGE---Web-Motion-Graphics-Engine
 node scripts/extensions.cjs install ../motion-forge-cbe --link
 node scripts/extensions.cjs preview ../motion-forge-cbe/examples/rooftop.spec.json   # model sheets to approve
