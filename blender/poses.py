@@ -106,6 +106,18 @@ CLIPS = {
 }
 
 
+SLOW_LOOPS = ("idle", "guard", "hover")
+
+
+def timing(clip, fps=None, loop_fps=None):
+    """Frames and frame rate for a clip. With a rate set, the clip keeps its length and gains in-between frames."""
+    n, f, loop = CLIPS[clip][:3]
+    rate = loop_fps if clip in SLOW_LOOPS and loop_fps else fps
+    if n <= 1 or not rate:
+        return n, f
+    return max(2, round(n / f * rate)), rate
+
+
 def lerp_pose(a, b, t):
     out = {}
     for k in {**a, **b}:

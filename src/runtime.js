@@ -6,7 +6,7 @@
   else if (root.MotionForgeExtensions) root.MotionForgeExtensions.register(ext);
 })(typeof globalThis !== "undefined" ? globalThis : this, function (PACKS) {
   "use strict";
-  const VERSION = "0.1.0";
+  const VERSION = "0.2.0";
   const LOOPS = ["idle", "guard", "run", "hover", "fly"], SHOTS = ["punch", "kick", "block", "hit", "leap", "land"], ACTIONS = [...LOOPS, ...SHOTS];
   const VIEWS = ["front", "three-quarter", "side", "back"], MOODS = ["neutral", "grit", "shout", "smirk"];
   const MAX_ASSETS = 96; // the engine allows 100 per project; leave room for a logo or two
@@ -28,15 +28,26 @@
     if (!src) fail(`character "${p.id}" has no "${key}" image${p.stage === "draft" ? ": it is a draft. After approval run: node scripts/cbe.cjs build " + p.id : `; rebuild it with that facing or clip`}.`);
     const id = `cbe_${p.id}_${key}`.replace(/[^\w-]/g, "_").slice(0, 64), assets = ctx.g.assets || {};
     if (!assets[id] && Object.keys(assets).length >= MAX_ASSETS)
-      fail(`this project needs more than ${MAX_ASSETS} character frames. Use fewer different actions per clip, or split it into two clips.`);
+      fail(`this project needs more than ${MAX_ASSETS} character frames. Use fewer different actions per clip, or split it into two clips (each shot its own render).`);
     return ctx.asset(id, { src, name: `${p.name} ${key}`, credit: `${p.license.author} (${p.license.license})` });
+  }
+  /* Frame stepping. step 1 shows every rendered frame (smoothest); 2 or 3 show every 2nd/3rd frame for 2/3 times as
+     long (same timing, fewer pictures). "auto" picks the smoothest step whose new pictures still fit MAX_ASSETS. */
+  function stepped(ctx, step, plans) {
+    if (step !== "auto") { oneOf(step, [1, 2, 3], "step"); return plans(step); }
+    const have = ctx.g.assets || {}, used = Object.keys(have).length;
+    for (const st of [1, 2, 3]) {
+      const ps = plans(st), fresh = new Set();
+      for (const { p, plan: pl } of ps) for (const f of pl.frames) { const id = `cbe_${p.id}_${f.clip}-${pl.facing}-${String(f.i).padStart(2, "0")}`.replace(/[^\w-]/g, "_").slice(0, 64); if (!have[id]) fresh.add(id); }
+      if (used + fresh.size <= MAX_ASSETS || st === 3) return ps;
+    }
   }
   // Square frame placement: the feet sit at (0,0) and the body is `height` px tall.
   const box = (p, height) => { const s = p.span * height; return { s, x: -s / 2, y: -s * (1 - p.foot) }; };
 
   /* Turn an action list into frame intervals, root motion and sound cues. Pure, so it can be tested alone. */
   function plan(p, actions, opts) {
-    const { end, height, start = 0, origin = [0, 0], tempo = 1, facing } = opts;
+    const { end, height, start = 0, origin = [0, 0], tempo = 1, facing, step = 1 } = opts;
     const speed = { run: 2.5, fly: 4.2, hover: 1.0, idle: 0.8, guard: 0.7 };
     let list = actions.map((a, i) => {
       if (!a || typeof a !== "object") fail(`actions[${i}] must be an object like {"at": 1, "do": "punch"}.`);
@@ -64,13 +75,14 @@
         moves.push({ t0, t1, from: pos, to, arc: a.do === "leap" ? a.arc ?? height * 0.35 : a.arc || 0, loop: LOOPS.includes(a.do) });
         pos = to;
       }
+      // step > 1 shows every step-th rendered frame for step times as long: same timing, fewer pictures.
       const show = (name, t0, t1, loop, hold) => {
-        const k = clip(name), f = 1 / (k.fps * tempo);
+        const k = clip(name), st = Math.min(step, Math.max(1, k.frames - 1)), f = st / (k.fps * tempo);
         for (let n = 0; ; n++) {
-          const s = t0 + n * f;
+          const s = t0 + n * f, idx = n * st;
           if (s >= t1 - 1e-6) break;
-          if (!loop && n === k.frames - 1) { const e = hold ? t1 : Math.min(t1, s + f); frames.push({ clip: name, i: n, t0: s, t1: e }); return e; }
-          frames.push({ clip: name, i: n % k.frames, t0: s, t1: Math.min(t1, s + f) });
+          if (!loop && idx >= k.frames - 1) { const e = hold ? t1 : Math.min(t1, s + f); frames.push({ clip: name, i: k.frames - 1, t0: s, t1: e }); return e; }
+          frames.push({ clip: name, i: idx % k.frames, t0: s, t1: Math.min(t1, s + f) });
         }
         return t1;
       };
@@ -152,8 +164,8 @@
   const facingOf = (p, f) => { const v = f || p.facings[0] || "right"; if (p.stage !== "draft") oneOf(v, p.facings, "facing"); return v; };
 
   const character = {
-    doc: "One animated comic-book character in a flexible rubber suit. actions: [{at, do, to?:[x,y], dur?, arc?, hit?}] with do idle|guard|run|hover|fly (loops until the next action) or punch|kick|block|hit|leap|land (once, then back to guard/idle). x,y = feet position, height = body height px. Footsteps, swings, hits (hit:true) and landings fire sounds.",
-    params: { id: "hero", character: "ace", look: "", x: null, y: null, height: null, facing: null, at: 0, until: null, actions: [], view: null, shadow: true },
+    doc: "One animated comic-book character in a flexible rubber suit. actions: [{at, do, to?:[x,y], dur?, arc?, hit?}] with do idle|guard|run|hover|fly (loops until the next action) or punch|kick|block|hit|leap|land (once, then back to guard/idle). x,y = feet position, height = body height px. Footsteps, swings, hits (hit:true) and landings fire sounds. step 1|2|3|auto: 1 shows every rendered in-between (smoothest), auto (default) the smoothest that fits the project's 96 character pictures.",
+    params: { id: "hero", character: "ace", look: "", x: null, y: null, height: null, facing: null, at: 0, until: null, actions: [], view: null, shadow: true, step: "auto" },
     required: ["character", "look"], model: ["character", "look"],
     sheet: () => [...VIEWS.map((v) => ({ label: v, params: { view: v }, duration: 1 })), { label: "portrait", params: { view: "neutral" }, duration: 1 }, { label: "shout", params: { view: "shout" }, duration: 1 }],
     build(ctx, q, children, parent) {
@@ -167,7 +179,7 @@
       }
       if (!Array.isArray(q.actions)) fail("actions must be a list.");
       const facing = facingOf(p, q.facing);
-      const pl = plan(p, q.actions, { end, height: pos.h, start, origin: pos.at, tempo: p.persona.tempo, facing });
+      const [{ plan: pl }] = stepped(ctx, q.step, (step) => [{ p, plan: plan(p, q.actions, { end, height: pos.h, start, origin: pos.at, tempo: p.persona.tempo, facing, step }) }]);
       perform(ctx, p, { id: q.id, parent, plan: pl, origin: pos.at, height: pos.h, start, end, shadow: q.shadow });
       ctx.anchors[q.id] = { x: pos.at[0], y: pos.at[1] - pos.h * 0.6 };
     },
@@ -196,8 +208,8 @@
   };
 
   const duel = {
-    doc: "Two characters fight: a on the left facing right, b on the right facing left. beats: [{by:'a'|'b', do:'punch'|'kick', result:'hit'|'block'}] run in order from `at`; reactions, knockback, impact flash and sounds are timed to the contact frame. Put a small camera shake at the reported beat times for weight.",
-    params: { id: "duel", a: "ace", lookA: "", b: "rook", lookB: "", x: null, y: null, height: null, gap: null, at: 0.4, pause: 0.15, beats: [{ by: "a", do: "punch", result: "block" }, { by: "b", do: "kick", result: "hit" }], shadow: true, flash: "#ffffff" },
+    doc: "Two characters fight: a on the left facing right, b on the right facing left. beats: [{by:'a'|'b', do:'punch'|'kick', result:'hit'|'block'}] run in order from `at`; reactions, knockback, impact flash and sounds are timed to the contact frame. Put a small camera shake at the reported beat times for weight. step 1|2|3|auto as for cbe.character.",
+    params: { id: "duel", a: "ace", lookA: "", b: "rook", lookB: "", x: null, y: null, height: null, gap: null, at: 0.4, pause: 0.15, beats: [{ by: "a", do: "punch", result: "block" }, { by: "b", do: "kick", result: "hit" }], shadow: true, flash: "#ffffff", step: "auto" },
     required: ["a", "lookA", "b", "lookB"], model: ["a", "lookA", "b", "lookB"],
     sheet: () => [{ label: "face-off", params: { beats: [] }, duration: 1 }],
     build(ctx, q, children, parent) {
@@ -232,11 +244,10 @@
       if (q.beats.length && t - q.pause > ctx.dur + 0.01) fail(`the beats need ${t.toFixed(2)} s but the scene lasts ${ctx.dur} s. Use a longer scene or fewer beats.`);
       // the attacker is drawn in front; with one draw order for the scene, the character who strikes first wins
       const order = q.beats[0] && q.beats[0].by === "b" ? ["a", "b"] : ["b", "a"];
-      for (const k of order) {
-        const s = side[k], origin = [pos.at[0] + (k === "a" ? -gap / 2 : gap / 2), pos.at[1]], facing = facingOf(s.p, s.f);
-        perform(ctx, s.p, { id: `${q.id}-${k}`, parent, origin, height: h, start: 0, end: ctx.dur, shadow: q.shadow,
-          plan: plan(s.p, s.acts, { end: ctx.dur, height: h, origin, tempo: s.p.persona.tempo, facing }) });
-      }
+      const origins = { a: [pos.at[0] - gap / 2, pos.at[1]], b: [pos.at[0] + gap / 2, pos.at[1]] };
+      const plans = stepped(ctx, q.step, (step) => order.map((k) => ({ k, p: side[k].p, plan: plan(side[k].p, side[k].acts, { end: ctx.dur, height: h, origin: origins[k], tempo: side[k].p.persona.tempo, facing: facingOf(side[k].p, side[k].f), step }) })));
+      for (const { k, p, plan: pl } of plans)
+        perform(ctx, p, { id: `${q.id}-${k}`, parent, origin: origins[k], height: h, start: 0, end: ctx.dur, shadow: q.shadow, plan: pl });
       flashes.forEach((f, i) => {
         if (f.t >= ctx.dur - 0.3) return;
         const n = f.big ? 9 : 6, R = h * (f.big ? 0.17 : 0.09), rand = ctx.rand(`${q.id}-flash-${i}`), rnd = typeof rand === "function" ? rand : () => rand.range(0, 1);

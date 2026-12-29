@@ -5,6 +5,8 @@ const crypto = require("node:crypto");
 const CLIPS = ["idle", "guard", "run", "hover", "fly", "punch", "kick", "block", "hit", "leap", "land"];
 const MOODS = ["neutral", "grit", "shout", "smirk"];
 const FACINGS = ["right", "left"];
+// Frame rates for rendered actions. They divide the 30 Hz cape simulation exactly, so capes keep their speed.
+const RATES = [10, 15, 30];
 const MASKS = ["none", "domino", "cowl", "helmet"];
 const HAIR = ["none", "buzz", "short", "swept", "afro"], SLEEVES = ["long", "short", "none"], RENDERS = ["comic", "real"];
 const VISORS = ["visor", "tee", "slit"];
@@ -79,7 +81,7 @@ function normalise(input) {
   });
   const em = part(src.emblem, "emblem"), c = part(src.cape, "cape"), per = part(src.persona, "persona"), snd = part(per.sounds, "persona.sounds"), rn = part(src.render, "render"), li = part(src.license, "license");
   only(em, ["shape", "material", "size", "raise"], "emblem"); only(c, ["enabled", "material", "lining", "trim", "length", "flare", "stiffness", "width", "collar"], "cape");
-  only(per, ["tempo", "sounds"], "persona"); only(snd, ["hit", "step", "land", "swing"], "persona.sounds"); only(rn, ["facings", "size", "clips"], "render"); only(li, ["author", "license", "originality"], "license");
+  only(per, ["tempo", "sounds"], "persona"); only(snd, ["hit", "step", "land", "swing"], "persona.sounds"); only(rn, ["facings", "size", "clips", "fps", "loopFps"], "render"); only(li, ["author", "license", "originality"], "license");
   const stl = part(src.style, "style");
   only(stl, ["render", "ink", "black", "shadow", "halftone", "dots", "gloss", "feather", "muscle", "folds"], "style");
   const list = (v, d, all, at) => { if (v === undefined) return d; if (!Array.isArray(v) || !v.length || v.some((x) => !all.includes(x))) { err(at, `expected a list of ${all.join(", ")}`); return d; } return all.filter((x) => v.includes(x)); };
@@ -99,7 +101,10 @@ function normalise(input) {
       halftone: num(stl.halftone, 0.4, 0, 1, "style.halftone"), dots: num(stl.dots, 90, 40, 240, "style.dots"), gloss: num(stl.gloss, 1, 0, 2, "style.gloss"), feather: num(stl.feather, 0.16, 0, 0.6, "style.feather"),
       muscle: num(stl.muscle, 1.5, 0, 2, "style.muscle"), folds: num(stl.folds, 1, 0, 2, "style.folds") },
     persona: { tempo: num(per.tempo, 1, 0.5, 1.6, "persona.tempo"), sounds: Object.fromEntries([["hit", "bonk"], ["step", "tick"], ["land", "land"], ["swing", "whoosh"]].map(([k, d]) => [k, pick(snd[k], d, SOUNDS, `persona.sounds.${k}`)])) },
-    render: { facings: list(rn.facings, ["right"], FACINGS, "render.facings"), clips: list(rn.clips, CLIPS, CLIPS, "render.clips"), size: Math.round(num(rn.size, 900, 400, 1600, "render.size")) },
+    render: { facings: list(rn.facings, ["right"], FACINGS, "render.facings"), clips: list(rn.clips, CLIPS, CLIPS, "render.clips"), size: Math.round(num(rn.size, 900, 400, 1600, "render.size")),
+      // fps: frames per second for actions (null keeps each action's classic 6–16 fps); loopFps: for idle, guard and hover.
+      fps: rn.fps === undefined || rn.fps === null ? null : pick(rn.fps, null, RATES, "render.fps"),
+      loopFps: rn.loopFps === undefined || rn.loopFps === null ? null : pick(rn.loopFps, null, RATES, "render.loopFps") },
     license: li,
   };
   if (errors.length) throw new Error(`Character source is not valid:\n  ${errors.join("\n  ")}`);
@@ -113,4 +118,4 @@ function look(src) {
   return crypto.createHash("sha256").update(stable({ v: LOOK_VERSION, rest })).digest("hex").slice(0, 8);
 }
 
-module.exports = { normalise, look, CLIPS, MOODS, FACINGS, LOOK_VERSION, stable };
+module.exports = { normalise, look, CLIPS, MOODS, FACINGS, RATES, LOOK_VERSION, stable };

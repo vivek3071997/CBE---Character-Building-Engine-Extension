@@ -263,9 +263,17 @@ def freeze(phase=None):
 SIM = 30
 
 
+RATE = (src.get("render") or {}).get("fps"), (src.get("render") or {}).get("loopFps")
+
+
+def timing(clip):
+    return A.timing(clip, *RATE)
+
+
 def play(clip, on_frame, frames=None):
     """Step a clip with its cape. Loops warm up for whole cycles, so the cape settles into the cycle."""
-    n, fps, loop, wv, _, _ = A.CLIPS[clip]
+    _, _, loop, wv, _, _ = A.CLIPS[clip]
+    n, fps = timing(clip)
     stream = clip == "fly"
     new_cloth(wv, stream)
     step = max(1, round(SIM / fps)) if n > 1 else 1
@@ -331,7 +339,8 @@ if mode == "probe":
 if mode in ("draft", "pack"):
     frame_cam()
     for clip in job["clips"]:
-        n, fps, loop, _, _, hit = A.CLIPS[clip]
+        _, _, loop, _, _, hit = A.CLIPS[clip]
+        n, fps = timing(clip)
         B.set_mood(parts.values(), {"punch": "shout", "kick": "shout", "hit": "shout", "run": "grit", "guard": "grit", "block": "grit"}.get(clip, "neutral"))
         def body_shot(i):
             shot(f"{clip}-{fc}-{i:02d}.webp")
@@ -360,7 +369,8 @@ if mode == "draft":
 if mode == "glb":
     # animation tracks for other tools (WMGE itself uses the rendered frames)
     for clip in job["clips"]:
-        n, fps, loop, *_ = A.CLIPS[clip]
+        _, _, loop, *_ = A.CLIPS[clip]
+        n, fps = timing(clip)
         act = bpy.data.actions.new(clip)
         rig.animation_data_create(); rig.animation_data.action = act
         m = n * max(1, round(SIM / fps))

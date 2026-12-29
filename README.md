@@ -57,6 +57,7 @@ What you can set (every field is validated, and errors name the field):
 - **Head:** cowl, domino mask or helmet, hair (including afro), headband, eye colours.
 - **Print style:** `ink`, `black`, `shadow`, `halftone`, `dots`, `gloss`, `feather`, `muscle`, `folds`, or `"render": "real"` for a non-comic finish.
 - **Persona:** tempo and sounds.
+- **Smoothness:** `render.fps` and `render.loopFps` (10, 15 or 30). Without them each action uses its classic 6–16 fps. Ace and Rook use 30 for actions and 15 for the idle, guard and hover loops: real in-between frames rendered in Blender, not blends.
 
 `node scripts/cbe.cjs glb <id>` also exports a rigged, animated, Draco-compressed `.glb` for other 3D tools. Its materials are plain; the comic finish exists only in the rendered frames.
 
@@ -77,7 +78,7 @@ A character is drawn as pictures, one image layer per *different* frame. Repeats
 
 | Limit | Value |
 | --- | --- |
-| Frames per action | 7–12 |
+| Frames per action | 7–12 at the classic rates; 15–25 with `render.fps: 30` |
 | Different frames in one project | 96 (the engine allows 100 images) |
 | Layers per scene | 400 (engine limit); a full duel uses under 100 |
 | Runtime code | under 150 KB, plus the picture packs |

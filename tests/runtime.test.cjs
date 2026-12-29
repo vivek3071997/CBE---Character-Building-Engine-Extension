@@ -50,3 +50,13 @@ test("runtime source is small and has no clock, chance, network or DOM", () => {
   assert.ok(Buffer.byteLength(code) < 150 * 1024);
   assert.doesNotMatch(code, /Math\.random|\bDate\b|fetch\(|XMLHttpRequest|document\.|process\.env/);
 });
+test("stepping keeps the timing and uses fewer pictures", () => {
+  const acts = [{ at: 0, do: "guard" }, { at: 1, do: "punch", hit: true }];
+  const one = plan(ace, acts, opt), two = plan(ace, acts, { ...opt, step: 2 }), pics = (pl) => new Set(pl.frames.map((f) => f.clip + f.i)).size;
+  assert.ok(pics(two) < pics(one), "step 2 uses fewer pictures");
+  assert.deepEqual(two.cues, one.cues, "sounds land at the same times");
+  for (const pl of [one, two]) pl.frames.reduce((t, f) => { assert.ok(Math.abs(f.t0 - t) < 1e-6); return f.t1; }, 0);
+  const lastPunch = (pl) => pl.frames.filter((f) => f.clip === "punch").pop();
+  assert.equal(lastPunch(two).i, ace.clips.punch.frames - 1, "a one-shot still ends on its last pose");
+  assert.ok(Math.abs(lastPunch(two).t0 - lastPunch(one).t0) < 2 / ace.clips.punch.fps + 1e-6);
+});

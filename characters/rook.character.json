@@ -36,7 +36,9 @@
   },
   "render": {
     "facings": ["left"],
-    "size": 900
+    "size": 900,
+    "fps": 30,
+    "loopFps": 15
   },
   "license": { "author": "Motion Forge contributors", "license": "CC0-1.0", "originality": "original design" }
 }

@@ -37,3 +37,12 @@ test("shipped characters are valid, original and licensed", () => {
     assert.match(src.license.originality, /original/i);
   }
 });
+test("frame rates add in-between frames without changing the look", () => {
+  const s = S.normalise(base());
+  assert.deepEqual([s.render.fps, s.render.loopFps], [null, null], "classic rates by default");
+  const smooth = S.normalise({ ...base(), render: { fps: 30, loopFps: 15 } });
+  assert.deepEqual([smooth.render.fps, smooth.render.loopFps], [30, 15]);
+  assert.equal(S.look(smooth), S.look(s), "smoothness is timing, not design");
+  assert.throws(() => S.normalise({ ...base(), render: { fps: 24 } }), /render\.fps: use one of 10, 15, 30/);
+  assert.throws(() => S.normalise({ ...base(), render: { loopFps: 60 } }), /render\.loopFps/);
+});
