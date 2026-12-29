@@ -294,7 +294,7 @@ const CBE_PACKS = {"ace":{"cbe":1,"id":"ace","name":"Ace","look":"c0a8c2c2","sta
   return {
     id: "cbe", name: "Character Builder Engine", subject: "character", version: VERSION, api: 1, license: "MIT",
     description: "Original comic-book heroes and villains in flexible rubber suits: inked 3D bodies that stretch, squash and fold, with capes, expressions and an action library.",
-    guide: `Use for people, heroes and villains that act. Characters: ${names || "none installed"}. Always pass the look hash. Keep a project under ${MAX_ASSETS} different frames (each action uses 7–12 per character; repeats are free). New characters are built with scripts/cbe.cjs in the motion-forge-cbe repository.`,
+    guide: `Use for people, heroes and villains that act. Characters: ${names || "none installed"}. Always pass the look hash. A project holds at most ${MAX_ASSETS} different frames (an action uses 7–25 per character, depending on its build; repeats are free). step "auto" thins frames to fit; for full smoothness give each busy shot its own project. New characters are built with scripts/cbe.cjs in the motion-forge-cbe repository.`,
     components: { character, portrait, duel },
     _internal: { plan, rootAt, PACKS },
   };

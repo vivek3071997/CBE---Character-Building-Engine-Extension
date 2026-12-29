@@ -19,5 +19,6 @@ You are directing characters for Motion Forge. This repository builds one subjec
 - `src/runtime.js` runs in the browser: no DOM, network, `Date` or `Math.random`; under 150 KB.
 - `src/schema.cjs` owns every field. New field: default, range, error text, README line and test. If the pipeline changes how existing characters look, raise `LOOK_VERSION`; every character then needs a new draft and approval.
 - `blender/`: `cbe_build.py` (entry), `body.py` (human and rig), `costume.py`, `shade.py` (suit colours), `comic.py` (ink, gloss, strain folds), `poses.py` (actions).
+- Keep `docs/ARCHITECTURE.md` true: when a flow, limit, file or rule it shows changes, update its diagram in the same change.
 - Do not edit `dist/`; run `node scripts/cbe.cjs bundle`. Then run `npm test` and, in the Motion Forge checkout, `node scripts/extensions.cjs check cbe`.
 - Never commit `cbe.config.local.json`, `build/`, reference media or machine paths.

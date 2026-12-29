@@ -4,6 +4,8 @@ A [Motion Forge / WMGE](https://github.com/vivek3071997/WMGE---Web-Motion-Graphi
 
 ![Ace, Juno and Rook in action](docs/actions.png)
 
+How it works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the flow and architecture diagrams. [docs/PLAN.md](docs/PLAN.md) has the reviewed plan and its status.
+
 Everything runs on your own computer. There are no API keys, no AI model downloads and no running costs.
 
 ## Use the included characters
