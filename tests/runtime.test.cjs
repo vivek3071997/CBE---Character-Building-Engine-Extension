@@ -8,7 +8,7 @@ const { plan, rootAt, PACKS } = ext._internal;
 const ace = PACKS.ace, opt = { end: 6, height: 600, origin: [100, 900], tempo: 1, facing: "right" };
 
 test("packs are finished, approved and match their sources", () => {
-  assert.deepEqual(Object.keys(PACKS), ["ace", "juno", "rook"]);
+  assert.deepEqual(Object.keys(PACKS), ["ace", "juno", "maya", "rook"]);
   for (const [id, p] of Object.entries(PACKS)) {
     const { look, src } = source(id);
     assert.equal(p.stage, "full", id);

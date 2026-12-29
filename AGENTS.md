@@ -1,24 +1,37 @@
 # Rules for coding agents
 
-You are directing characters for Motion Forge. This repository builds one subject only: characters.
+This repository builds one subject only: **characters** for Motion Forge, from superheroes to everyday people. Find your job, read its skill, and skip the rest.
 
-## A user asks for a new character
-1. Write `characters/<id>.character.json` (start with `node scripts/cbe.cjs new <id> --from ace|juno|rook`). Translate the description into fields; do not ask about fields you can choose sensibly. Default style: comic rubber suit.
-2. Run `node scripts/cbe.cjs draft <id>` and look at `build/<id>-draft-0/sheet.png` yourself. Fix clipping, unreadable colours and wrong proportions before showing it.
-3. Show the sheet and **stop**. Ask for approval. If the user wants changes, edit, redraft and ask again.
-4. Only after an explicit yes: `node scripts/cbe.cjs approve <id>`, then `node scripts/cbe.cjs build <id>`. Never run `approve` on your own judgement or edit `*.approval.json`.
-5. Check a few frames in `packs/<id>/` (punch, land, fly), then use the printed `look` in the spec.
+| Job | Read |
+| --- | --- |
+| A user describes a new character, even loosely | [cbe-character-background](.claude/skills/cbe-character-background/SKILL.md), then [cbe-character-profile](.claude/skills/cbe-character-profile/SKILL.md), then [cbe-character-build](.claude/skills/cbe-character-build/SKILL.md) |
+| Change how an existing character looks | [cbe-character-profile](.claude/skills/cbe-character-profile/SKILL.md) if it has a profile, otherwise edit `characters/<id>.character.json`; then [cbe-character-build](.claude/skills/cbe-character-build/SKILL.md) |
+| The user approves a sheet | [cbe-character-build](.claude/skills/cbe-character-build/SKILL.md), step 4 |
+| Add a new kind of detail (feature, garment, hair style, face slider) | [cbe-add-feature](.claude/skills/cbe-add-feature/SKILL.md) |
+| Any other engine change | "Changing the engine" below, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+
+The pipeline: `brief` → `fill` → `profile` → `generate` → `draft` → **user approves the sheet** → `approve` → `build`. `node scripts/cbe.cjs` with no arguments lists every command.
 
 ## Always
-- Original designs only. If a request names or closely describes an existing character, offer an original one with the same feeling. Reference images guide style, never the design.
+- **Stop for approval.** Show the model sheet and stop. Never run `approve` on your own judgement or edit `*.approval.json`.
+- Original designs only. If a request names or closely describes an existing character or a real person, offer an original one with the same feeling. Reference images guide style, never the design.
 - Adults only, fully dressed, no sexualised poses or camera angles.
-- Characters are data. Never add code, paths or URLs to a character file or a spec.
-- No downloads, AI model services or API keys without the user's explicit approval.
+- Characters, backgrounds and profiles are data. Never add code, paths or URLs to them or to a spec.
+- No downloads, AI model services or API keys without the user's explicit approval. The agent itself writes missing backgrounds.
 
 ## Changing the engine
 - `src/runtime.js` runs in the browser: no DOM, network, `Date` or `Math.random`; under 150 KB.
-- `src/schema.cjs` owns every field. New field: default, range, error text, README line and test. If the pipeline changes how existing characters look, raise `LOOK_VERSION`; every character then needs a new draft and approval.
-- `blender/`: `cbe_build.py` (entry), `body.py` (human and rig), `costume.py`, `shade.py` (suit colours), `comic.py` (ink, gloss, strain folds), `poses.py` (actions).
+- `src/schema.cjs` owns the top-level fields; `src/features/*.cjs` own face, figure, grooming and outfit. `src/authoring/*.cjs` is the background → profile → character pipeline; `scripts/pipeline.cjs` is its CLI.
+- New field: default, range, error text, README line and test. If the pipeline changes how existing characters look, raise `LOOK_VERSION`; every character then needs a new draft and approval.
+- `blender/`:
+  - `cbe_build.py`: the entry point
+  - `body.py`: the human and its rig
+  - `costume.py`: suit geometry and hair
+  - `wear.py`: long hair, ponytails, buns and glasses
+  - `shade.py`: suit colours
+  - `people.py`: painted clothes, brows, marks, facial hair and make-up
+  - `comic.py`: ink, gloss and strain folds
+  - `poses.py`: actions
 - Keep `docs/ARCHITECTURE.md` true: when a flow, limit, file or rule it shows changes, update its diagram in the same change.
 - Do not edit `dist/`; run `node scripts/cbe.cjs bundle`. Then run `npm test` and, in the Motion Forge checkout, `node scripts/extensions.cjs check cbe`.
 - Never commit `cbe.config.local.json`, `build/`, reference media or machine paths.

@@ -6,6 +6,7 @@ Contents:
 1. [System context](#1-system-context)
 2. [Repository architecture](#2-repository-architecture)
 3. [Character lifecycle](#3-character-lifecycle-from-idea-to-pack)
+   - 3a. [From a person to a character file](#3a-from-a-person-to-a-character-file)
 4. [Blender build pipeline](#4-blender-build-pipeline)
 5. [Using a character in a clip](#5-using-a-character-in-a-clip)
 6. [Runtime compile flow](#6-runtime-compile-flow)
@@ -79,24 +80,32 @@ A finished Motion Forge project contains only ordinary image layers. It plays an
 ```mermaid
 flowchart TB
   subgraph data["Data (no code)"]
-    chars["characters/<br/>#lt;id#gt;.character.json<br/>#lt;id#gt;.approval.json"]
+    chars["characters/<br/>#lt;id#gt;.background.json · .profile.json · .card.md<br/>#lt;id#gt;.character.json · .approval.json"]
     examples["examples/<br/>*.spec.json, *.models.json"]
   end
 
   subgraph node["Node (authoring CLI)"]
     cli["scripts/cbe.cjs<br/>doctor · list · new · draft<br/>approve · build · glb · bundle"]
+    pipe["scripts/pipeline.cjs<br/>brief · fill · profile · generate · card"]
+    authoring["src/authoring/<br/>background · profile · generate<br/>vocab (words) · rng (seeds)"]
     schema["src/schema.cjs<br/>validation, defaults,<br/>look hash"]
-    cli --> schema
+    feats["src/features/<br/>face · figure · grooming · outfit"]
+    cli --> pipe --> authoring --> schema
+    cli --> schema --> feats
   end
 
   subgraph py["Blender (Python)"]
     entry["blender/cbe_build.py<br/>entry: stage, cape, render loop"]
     bodypy["body.py<br/>MPFB human, rig, moods"]
     costume["costume.py<br/>armour, helmet, hair,<br/>emblem, boots"]
+    wearpy["wear.py<br/>long hair, ponytail, bun,<br/>glasses"]
     shadepy["shade.py<br/>suit materials, zones"]
+    peoplepy["people.py<br/>painted clothes, brows, marks,<br/>facial hair, make-up"]
     comicpy["comic.py<br/>ink, gloss, folds, halftone"]
     poses["poses.py<br/>11 actions as pose curves,<br/>CLIPS table, timing()"]
     entry --> bodypy & costume & shadepy & comicpy & poses
+    costume --> wearpy
+    shadepy --> peoplepy
   end
 
   subgraph out["Built output (committed)"]
@@ -108,7 +117,7 @@ flowchart TB
     runtime["src/runtime.js<br/>pack() · plan() · stepped()<br/>perform() · rootAt()<br/>character · duel · portrait"]
   end
 
-  tests["tests/<br/>schema · runtime · contract"]
+  tests["tests/<br/>schema · runtime · contract · authoring"]
 
   chars --> cli
   cli -- "job.json" --> entry
@@ -122,9 +131,11 @@ flowchart TB
 
 | Part | Role | Limits it keeps |
 | --- | --- | --- |
-| `src/schema.cjs` | Owns every character field: default, range, error text. Computes the **look hash** from the design fields only (not timing, sounds, size or frame rates). | Data only: no code, paths or URLs. |
+| `src/authoring/` | The pipeline from a person to a character file: background (who) → profile (looks, in words) → character (numbers). Pure and seeded. | No network or AI service: the agent writes missing backgrounds; `--auto` uses seeded tables. |
+| `src/schema.cjs` | Owns the top-level character fields: default, range, error text. Computes the **look hash** from the design fields only (not timing, sounds, size or frame rates). | Data only: no code, paths or URLs. |
+| `src/features/` | One module per area of detail: face sliders, figure, grooming (brows, facial hair, marks, make-up), outfit. Maps them to MakeHuman targets and cloth materials. | A feature at its default adds nothing and leaves the look hash alone. |
 | `scripts/cbe.cjs` | Runs Blender in parallel jobs, gathers frames into packs, bundles `dist/cbe.js`. | Refuses to `build` a look that is not approved. |
-| `blender/*.py` | Builds the body, costume and cape, poses every action and renders transparent frames. | Runs only on the author's machine. |
+| `blender/*.py` | Builds the body, costume and cape, poses every action and renders transparent frames. `people.py` paints clothes and face detail; `wear.py` adds hair and glasses geometry. | Runs only on the author's machine. |
 | `src/runtime.js` | Turns component parameters into Motion Forge layers. | No DOM, network, `Date` or `Math.random`; under 150 KB. |
 | `dist/cbe.js` | Generated: runtime + every pack's frames as data URLs. | Never edited by hand. |
 
@@ -132,10 +143,14 @@ flowchart TB
 
 ## 3. Character lifecycle (from idea to pack)
 
+A character starts either from a person (section 3a, the usual way) or from an existing character file.
+
 ```mermaid
 flowchart TD
-  A(["User describes a character"]) --> B["node scripts/cbe.cjs new #lt;id#gt; --from ace|juno|rook"]
-  B --> C["Edit characters/#lt;id#gt;.character.json<br/>body, suit, materials, armour, cape, persona, render"]
+  A(["User describes a character"]) --> P["Section 3a:<br/>brief → fill → profile → generate"]
+  A --> B["or: node scripts/cbe.cjs new #lt;id#gt; --from ace|juno|rook"]
+  P --> C
+  B --> C["characters/#lt;id#gt;.character.json<br/>body, face, outfit or suit, materials, cape, persona, render"]
   C --> D{"schema.cjs valid?"}
   D -- "no: field errors" --> C
   D -- yes --> E["node scripts/cbe.cjs draft #lt;id#gt;<br/>about a minute"]
@@ -164,6 +179,51 @@ What changes the look hash, and so needs a new approval:
 | body, skin, eyes, hair, mask, helmet, headband, sleeves | `render.fps`, `render.loopFps`, `render.size`, `render.clips` |
 | style, materials, zones, weave, glowlines, armour, emblem, cape | `render.facings` |
 | `LOOK_VERSION` raised in `schema.cjs` | `persona` (tempo, sounds), `name`, `license` |
+
+---
+
+## 3a. From a person to a character file
+
+```mermaid
+flowchart TD
+  U(["User: a few words<br/>'a bookshop owner with curly hair and round glasses'"]) --> BR["cbe.cjs brief #lt;id#gt; --name --role --notes …<br/>user fields marked 'user'"]
+  BR --> MISS{"background.cjs<br/>missing()"}
+  MISS -- "gaps" --> WHO{"Who fills them?"}
+  WHO -- "the coding agent<br/>(skill cbe-character-background)" --> AG["answers.json → fill --answers<br/>marked 'agent'"]
+  WHO -- "offline / tests" --> AU["fill --auto<br/>seeded tables, marked 'auto'"]
+  AG & AU --> BG["#lt;id#gt;.background.json<br/>age, gender, heritage, job, traits,<br/>temperament, backstory, notes"]
+  MISS -- "complete" --> BG
+  BG --> PR["cbe.cjs profile #lt;id#gt;<br/>profile.cjs make()"]
+  PR --> PF["#lt;id#gt;.profile.json + .card.md<br/>appearance in words + reasons"]
+  PF -- "agent or user edits words<br/>(skill cbe-character-profile)" --> PF
+  PF --> GEN["cbe.cjs generate #lt;id#gt;<br/>generate.cjs: words → numbers via vocab.cjs"]
+  GEN --> CF["#lt;id#gt;.character.json<br/>validated by schema.cjs"]
+  CF --> DR(["draft → sheet → user approves<br/>(section 3)"])
+```
+
+How the profile decides, in order:
+
+| Priority | Source | Example |
+| --- | --- | --- |
+| 1 | The user's own words (`lookNotes`, `build`, `height`) | "curly auburn hair" sets hair style and colour |
+| 2 | What follows from the background | age 70 → grey hair and heavy wrinkles; a nurse → shirt and trousers; a villain → a suit |
+| 3 | Heritage | blends the base mesh (`ancestry`) and gives plausible skin and colouring; never overrides 1 |
+| 4 | A seeded pick from the character's id | the same id always gives the same choice |
+
+What each layer of detail becomes:
+
+| Detail | Profile words | Character fields | Built as |
+| --- | --- | --- | --- |
+| Face shape and features | `face.shape`, `face.features`, `fine.face` | `face` (about 50 sliders) | MakeHuman targets on the mesh |
+| Body shape | `body.build`, `fine.shape` | `body.muscle`, `weight`, `body.shape` | MakeHuman macros + measure targets |
+| Brows | `face.brows` | `brows` | painted (`people.py`) |
+| Skin marks | `skin.marks` | `marks` | painted: freckles, moles, wrinkles, blush, scar |
+| Facial hair | `facialHair` | `facialHair` | painted: stubble, moustache, goatee, beard |
+| Make-up | `makeup` | `makeup` | painted |
+| Hair | `hair` | `hair` | geometry: skull shell; long fall, ponytail and bun in `wear.py` |
+| Clothes | `outfit` | `outfit` → materials | painted top, pattern, jacket and lapels, trousers; geometry shoes |
+| Glasses | `accessories.glasses` | `accessories` | geometry, rigid to the head |
+| Movement | `movement.temperament` | `persona.tempo` | runtime timing |
 
 ---
 
@@ -438,15 +498,34 @@ Typical counts at 30 fps:
 
 ```mermaid
 classDiagram
+  class Background {
+    id, name, role
+    age, gender, heritage, ancestry
+    occupation, personality[], temperament
+    backstory, lookNotes, signature[], palette[]
+    sources: field → user | agent | auto
+  }
+  class Profile {
+    body: gender, age, build, height
+    face: shape, features[], brows[]
+    skin: tone, undertone, marks
+    eyes, hair, facialHair, makeup
+    outfit or suit, accessories
+    movement, fine, reasons[]
+  }
+  Background --> Profile : profile.cjs
+  Profile --> CharacterSource : generate.cjs
   class CharacterSource {
     cbe: 1
     id, name
-    body: gender, age, muscle, proportions, targets
+    body: gender, age, muscle, proportions, targets, shape
     skin, eyes, hair, mask, helmet, sleeves
+    face, brows, facialHair, marks, makeup
+    outfit, accessories
     style: ink, black, gloss, halftone, folds, render
     materials: primary, secondary, accent, cloth
     zones, weave, armour[], emblem, cape
-    persona: tempo, sounds
+    persona: role, tempo, sounds
     render: facings, clips, size, fps, loopFps
     license: author, license, originality
   }

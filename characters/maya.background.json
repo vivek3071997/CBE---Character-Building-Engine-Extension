@@ -1,0 +1,35 @@
+{
+  "cbe": 1,
+  "id": "maya",
+  "name": "Maya Okafor",
+  "role": "civilian",
+  "lookNotes": "curly hair, freckles, round glasses, high cheekbones, full lips, warm smile",
+  "sources": {
+    "name": "user",
+    "role": "user",
+    "lookNotes": "user",
+    "age": "agent",
+    "gender": "agent",
+    "heritage": "agent",
+    "occupation": "agent",
+    "personality": "agent",
+    "temperament": "agent",
+    "era": "agent",
+    "setting": "agent",
+    "backstory": "agent"
+  },
+  "age": 34,
+  "gender": "female",
+  "heritage": "Nigerian-British",
+  "occupation": "bookshop owner",
+  "personality": [
+    "warm",
+    "witty",
+    "stubborn",
+    "curious"
+  ],
+  "temperament": "cheerful",
+  "era": "modern",
+  "setting": "a rainy harbour town",
+  "backstory": "Maya took over her grandmother's crooked little bookshop at twenty-eight and refuses every offer to sell it. She knows which book each regular needs before they do, and keeps a kettle on for anyone caught in the rain."
+}

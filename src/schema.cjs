@@ -1,6 +1,7 @@
 "use strict";
 // Character source: validation, defaults and the look hash. Data only: no code, paths or URLs.
 const crypto = require("node:crypto");
+const F = require("./features/index.cjs");
 
 const CLIPS = ["idle", "guard", "run", "hover", "fly", "punch", "kick", "block", "hit", "leap", "land"];
 const MOODS = ["neutral", "grit", "shout", "smirk"];
@@ -8,7 +9,7 @@ const FACINGS = ["right", "left"];
 // Frame rates for rendered actions. They divide the 30 Hz cape simulation exactly, so capes keep their speed.
 const RATES = [10, 15, 30];
 const MASKS = ["none", "domino", "cowl", "helmet"];
-const HAIR = ["none", "buzz", "short", "swept", "afro"], SLEEVES = ["long", "short", "none"], RENDERS = ["comic", "real"];
+const HAIR = F.grooming.HAIR_STYLES, SLEEVES = ["long", "short", "none"], RENDERS = ["comic", "real"];
 const VISORS = ["visor", "tee", "slit"];
 const WEAVES = ["rubber", "hex", "scale", "fine"];
 const EMBLEMS = ["none", "chevron", "diamond", "bolt", "star", "ring", "wing"];
@@ -17,6 +18,7 @@ const PARTS = ["chest", "abs", "belt", "pauldrons", "bracers", "gloves", "fins",
 const SOUNDS = ["whoosh", "whooshUp", "powerOn", "pop", "jump", "land", "bonk", "fall", "glitch", "explosion", "tick", "logoHit", "hum", "kick", "snare", "click", "none"];
 // Bump when the pipeline changes how an unchanged source looks: every character then needs a fresh approval.
 const LOOK_VERSION = 1;
+const ROLES = ["hero", "villain", "civilian", "sidekick", "mentor", "other"];
 
 const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
 
@@ -29,13 +31,13 @@ function normalise(input) {
   const pick = (v, d, list, at) => { if (v === undefined) return d; if (!list.includes(v)) { err(at, `use one of ${list.join(", ")}`); return d; } return v; };
   const hex = (v, d, at) => { if (v === undefined) return d; if (!/^#[\da-f]{6}$/i.test(v)) { err(at, "use a six-digit hex colour"); return d; } return v; };
   const part = (v, at) => { if (v === undefined) return {}; if (!isObj(v)) { err(at, "expected an object"); return {}; } return v; };
-  only(src, ["cbe", "id", "name", "body", "skin", "eyes", "hair", "mask", "ears", "helmet", "headband", "sleeves", "style", "materials", "zones", "weave", "glowlines", "armour", "emblem", "cape", "persona", "render", "license"], "source");
+  only(src, ["cbe", "id", "name", "body", "skin", "eyes", "hair", "mask", "ears", "helmet", "headband", "sleeves", "style", "materials", "zones", "weave", "glowlines", "armour", "emblem", "cape", "persona", "render", "license", "face", "brows", "facialHair", "marks", "makeup", "outfit", "accessories"], "source");
   if (src.cbe !== 1) err("cbe", "expected 1");
   if (!/^[a-z][a-z0-9-]{1,23}$/.test(src.id || "")) err("id", "use 2–24 lowercase letters, digits or -");
   if (typeof src.name !== "string" || !src.name.trim() || src.name.length > 60) err("name", "expected 1–60 characters");
 
   const b = part(src.body, "body"), body = {};
-  only(b, ["gender", "age", "muscle", "weight", "height", "proportions", "cupsize", "firmness", "ancestry", "targets"], "body");
+  only(b, ["gender", "age", "muscle", "weight", "height", "proportions", "cupsize", "firmness", "ancestry", "targets", "shape"], "body");
   for (const [k, d] of [["gender", 1], ["age", 0.5], ["muscle", 0.8], ["weight", 0.5], ["height", 0.55], ["proportions", 0.8], ["cupsize", 0.5], ["firmness", 0.6]]) body[k] = num(b[k], d, 0, 1, `body.${k}`);
   if (body.age < 0.45) err("body.age", "CBE builds adult characters: use 0.45 (young adult) to 1 (old)");
   const anc = part(b.ancestry, "body.ancestry");
@@ -55,7 +57,11 @@ function normalise(input) {
     only(q, ["color", "metallic", "roughness", "glow"], at);
     materials[k] = { color: hex(q.color, "#808080", `${at}.color`), metallic: num(q.metallic, 0, 0, 1, `${at}.metallic`), roughness: num(q.roughness, 0.5, 0.05, 1, `${at}.roughness`), glow: num(q.glow, 0, 0, 20, `${at}.glow`) };
   }
-  if (!materials.primary) { err("materials.primary", "is required (the suit colour)"); materials.primary = { color: "#808080", metallic: 0, roughness: 0.5, glow: 0 }; }
+  const feat = F.normalise(src, { num, pick, hex, part, only, isObj });
+  if (!materials.primary) {
+    if (feat.outfit) materials.primary = { color: feat.outfit.top.color, metallic: 0, roughness: 0.8, glow: 0 };   // everyday clothes need no suit colour
+    else { err("materials.primary", "is required (the suit colour; or give an outfit)"); materials.primary = { color: "#808080", metallic: 0, roughness: 0.5, glow: 0 }; }
+  }
   const names = Object.keys(materials), mat = (v, d, at) => pick(v, d, names, at);
   const zones = {}, z = part(src.zones, "zones");
   only(z, ZONES, "zones");
@@ -81,7 +87,7 @@ function normalise(input) {
   });
   const em = part(src.emblem, "emblem"), c = part(src.cape, "cape"), per = part(src.persona, "persona"), snd = part(per.sounds, "persona.sounds"), rn = part(src.render, "render"), li = part(src.license, "license");
   only(em, ["shape", "material", "size", "raise"], "emblem"); only(c, ["enabled", "material", "lining", "trim", "length", "flare", "stiffness", "width", "collar"], "cape");
-  only(per, ["tempo", "sounds"], "persona"); only(snd, ["hit", "step", "land", "swing"], "persona.sounds"); only(rn, ["facings", "size", "clips", "fps", "loopFps"], "render"); only(li, ["author", "license", "originality"], "license");
+  only(per, ["tempo", "sounds", "role"], "persona"); only(snd, ["hit", "step", "land", "swing"], "persona.sounds"); only(rn, ["facings", "size", "clips", "fps", "loopFps"], "render"); only(li, ["author", "license", "originality"], "license");
   const stl = part(src.style, "style");
   only(stl, ["render", "ink", "black", "shadow", "halftone", "dots", "gloss", "feather", "muscle", "folds"], "style");
   const list = (v, d, all, at) => { if (v === undefined) return d; if (!Array.isArray(v) || !v.length || v.some((x) => !all.includes(x))) { err(at, `expected a list of ${all.join(", ")}`); return d; } return all.filter((x) => v.includes(x)); };
@@ -100,22 +106,30 @@ function normalise(input) {
     style: { render: pick(stl.render, "comic", RENDERS, "style.render"), ink: num(stl.ink, 1, 0.2, 2.5, "style.ink"), black: num(stl.black, 0.12, 0, 0.5, "style.black"), shadow: num(stl.shadow, 0.34, 0, 0.8, "style.shadow"),
       halftone: num(stl.halftone, 0.4, 0, 1, "style.halftone"), dots: num(stl.dots, 90, 40, 240, "style.dots"), gloss: num(stl.gloss, 1, 0, 2, "style.gloss"), feather: num(stl.feather, 0.16, 0, 0.6, "style.feather"),
       muscle: num(stl.muscle, 1.5, 0, 2, "style.muscle"), folds: num(stl.folds, 1, 0, 2, "style.folds") },
-    persona: { tempo: num(per.tempo, 1, 0.5, 1.6, "persona.tempo"), sounds: Object.fromEntries([["hit", "bonk"], ["step", "tick"], ["land", "land"], ["swing", "whoosh"]].map(([k, d]) => [k, pick(snd[k], d, SOUNDS, `persona.sounds.${k}`)])) },
+    face: feat.face, brows: feat.brows, facialHair: feat.facialHair, marks: feat.marks, makeup: feat.makeup, outfit: feat.outfit, accessories: feat.accessories,
+    persona: { role: pick(per.role, "hero", ROLES, "persona.role"), tempo: num(per.tempo, 1, 0.5, 1.6, "persona.tempo"), sounds: Object.fromEntries([["hit", "bonk"], ["step", "tick"], ["land", "land"], ["swing", "whoosh"]].map(([k, d]) => [k, pick(snd[k], d, SOUNDS, `persona.sounds.${k}`)])) },
     render: { facings: list(rn.facings, ["right"], FACINGS, "render.facings"), clips: list(rn.clips, CLIPS, CLIPS, "render.clips"), size: Math.round(num(rn.size, 900, 400, 1600, "render.size")),
       // fps: frames per second for actions (null keeps each action's classic 6–16 fps); loopFps: for idle, guard and hover.
       fps: rn.fps === undefined || rn.fps === null ? null : pick(rn.fps, null, RATES, "render.fps"),
       loopFps: rn.loopFps === undefined || rn.loopFps === null ? null : pick(rn.loopFps, null, RATES, "render.loopFps") },
     license: li,
   };
+  out.body.shape = feat.shape;
   if (errors.length) throw new Error(`Character source is not valid:\n  ${errors.join("\n  ")}`);
   return out;
 }
 
 const stable = (v) => Array.isArray(v) ? `[${v.map(stable).join(",")}]` : isObj(v) ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join(",")}}` : JSON.stringify(v ?? null);
 // Identity of how a character looks. Timing, sounds, render size and names do not change it.
+let NEUTRAL = null;
 function look(src) {
-  const { cbe, id, name, persona, render, license, ...rest } = src;
+  const { cbe, id, name, persona, render, license, ...all } = src;
+  // features at their defaults are left out, so characters made before a feature existed keep their look
+  NEUTRAL = NEUTRAL || F.normalise({}, { num: (v, d) => d, pick: (v, d) => d, hex: (v, d) => d, part: () => ({}), only: () => {}, isObj });
+  const rest = { ...all, body: { ...all.body } };
+  for (const k of ["face", "brows", "facialHair", "marks", "makeup", "outfit", "accessories"]) if (k in rest && stable(rest[k]) === stable(NEUTRAL[k])) delete rest[k];
+  if (rest.body.shape && stable(rest.body.shape) === stable(NEUTRAL.shape)) delete rest.body.shape;
   return crypto.createHash("sha256").update(stable({ v: LOOK_VERSION, rest })).digest("hex").slice(0, 8);
 }
 
-module.exports = { normalise, look, CLIPS, MOODS, FACINGS, RATES, LOOK_VERSION, stable };
+module.exports = { normalise, look, CLIPS, MOODS, FACINGS, RATES, ROLES, LOOK_VERSION, stable, features: F };

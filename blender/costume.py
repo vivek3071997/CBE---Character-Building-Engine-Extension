@@ -508,16 +508,28 @@ def hair(src, rig, body, J):
     ez, fy = f["eye"][2] * H, f["front"] * H
     if h["style"] != "none":
         st = h["style"]
-        ob = skull(body, J, "hair", {"buzz": 0.003, "short": 0.010, "swept": 0.012, "afro": 0.030}[st])
+        ob = skull(body, J, "hair", {"buzz": 0.003, "short": 0.010, "swept": 0.012, "afro": 0.030, "curly": 0.019, "bob": 0.013, "long": 0.011,
+                                      "ponytail": 0.006, "bun": 0.006, "mohawk": 0.003}[st])
         co = coords(ob).copy()
         n = np.empty(len(co) * 3, np.float32); ob.data.vertices.foreach_get("normal", n); n = n.reshape(-1, 3)
         dep = (co[:, 1] - fy) / ((f["back"] - f["front"]) * H)
         line = np.where(dep < 0.40, ez + (0.066 - np.clip(dep - 0.18, 0, 1) * 0.13) * k, ez + (0.022 - (dep - 0.40) * 0.13) * k)
+        if st in ("bob", "long", "curly"):     # the sides and back come down over the ears to the jaw
+            low = ez - {"bob": 0.062, "long": 0.050, "curly": 0.040}[st] * k
+            line = np.where(dep < 0.30, line, np.minimum(line, low + np.clip(0.42 - dep, 0, 1) * 0.5 * k))
         up = np.clip((co[:, 2] - line) / (0.05 * k), 0, 1)
         for i, p in enumerate(co):
             v = Vector(p) / k
             if st == "afro":
                 d = 0.022 * noise.noise(v * 16) + 0.012 * noise.noise(v * 38) + 0.018 * up[i]
+            elif st == "curly":     # tight curls: two scales of noise, a little volume on top
+                d = 0.010 * noise.noise(v * 30) + 0.006 * noise.noise(v * 70) + 0.010 * up[i]
+            elif st in ("bob", "long"):     # smooth locks falling down
+                d = 0.006 * noise.noise(Vector((v.x * 44, v.y * 12, v.z * 4))) + 0.006 * up[i]
+            elif st in ("ponytail", "bun"):     # pulled back flat
+                d = 0.0025 * noise.noise(Vector((v.x * 50, v.y * 6, v.z * 40)))
+            elif st == "mohawk":    # a raised crest along the middle of a shaved head
+                d = 0.055 * up[i] * max(0.0, 1 - abs(v.x) / 0.016) ** 0.6 * (dep[i] < 1.05)
             elif st == "swept":     # locks run front to back, with a raised quiff
                 d = 0.013 * noise.noise(Vector((v.x * 46, v.y * 7, v.z * 7))) + 0.040 * up[i] * max(0, 1 - max(dep[i], 0) * 1.9) + 0.006 * up[i]
             else:
@@ -531,6 +543,10 @@ def hair(src, rig, body, J):
         finish(ob, g.mat); rest_attr(ob, H); rigid(ob, rig, {"Head": 1.0})
         m = ob.modifiers.new("solid", "SOLIDIFY"); m.thickness, m.offset = 0.006 * k, -1
         out.append(ob)
+        import wear
+        if st == "long": out.append(wear.long_fall(src, rig, body, J, g.mat))
+        if st == "ponytail": out += wear.ponytail(src, rig, J, g.mat)
+        if st == "bun": out += wear.bun(src, rig, J, g.mat)
     if src["headband"]:
         ob = skull(body, J, "headband", 0.0065 if h["style"] in ("none", "buzz") else 0.0075, 0.005)
         bm = bmesh.new(); bm.from_mesh(ob.data)

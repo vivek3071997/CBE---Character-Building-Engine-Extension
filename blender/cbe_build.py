@@ -26,6 +26,9 @@ badge = K.emblem(src, rig, body, J, mats, [body] + [o for o in arm if o.name.sta
 K.finish(body, shade.suit(src, J))
 style = src["style"]
 tops = K.hair(src, rig, body, J) + ([K.collar(src, rig, body, J, mats[src["cape"]["material"]])] if src["cape"]["enabled"] and src["cape"]["collar"] else [])
+import wear
+# everyday wear: glasses (clothes, jackets included, are painted on the body by people.py)
+tops += wear.glasses(src, rig, J)
 sub = body.modifiers.new("sub", "SUBSURF")
 sub.levels, sub.render_levels = 0, 2
 
@@ -87,10 +90,12 @@ COMIC = style["render"] == "comic"
 if COMIC:
     soft = {m.name for o in wear for m in o.data.materials}
     for m in {m for o in [body, *arm, *heads, *badge, *tops, parts["eyes"], parts["teeth"], *([cape] if cape else [])] for m in o.data.materials}:
-        skinlike = m.name in soft or m.name.startswith("cowl")
-        comic.finish(m, {**style, "gloss": 0} if m.name.startswith(("eye", "cape", "hair")) else style, rubber=skinlike)
+        skinlike = (m.name in soft or m.name.startswith("cowl")) and not src.get("outfit")    # everyday cloth is not rubber
+        matte = m.name.startswith(("eye", "cape", "hair")) or (src.get("outfit") and m.name in soft)
+        comic.finish(m, {**style, "gloss": 0} if matte else style, rubber=skinlike)
     for o in [body, *arm, *heads, *badge, *tops]:
-        comic.outline(o, .0068 * k * style["ink"] * (.7 if o.name in ("emblem", "buckle") else 1))
+        fine = o.name.startswith(("glasses", "lens", "hairtie"))     # thin parts get a hairline, or the ink swallows them
+        comic.outline(o, .0068 * k * style["ink"] * (.18 if fine else .7 if o.name in ("emblem", "buckle") else 1))
 # only the skeleton, collider and cape are evaluated while simulating; everything else waits for the render
 for o in scene.objects:
     if o.type == "MESH" and o not in (coll, cape, gauge.ob): o.hide_viewport = True

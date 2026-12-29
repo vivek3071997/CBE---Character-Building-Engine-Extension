@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.0 (2026-12-29)
+- **Everyday people.**
+  - Outfits (top, pattern, jacket with lapels, trousers or jeans, shoes, belt) replace the suit for civilians.
+  - Glasses are geometry.
+  - New hair styles: curly, bob, long, ponytail, bun and mohawk.
+- **Faces in detail.**
+  - About 50 face sliders on MakeHuman targets, plus face shapes.
+  - Brows (thickness, arch, length, colour).
+  - Skin marks (freckles, moles, wrinkles, blush, scar).
+  - Facial hair (stubble to full beard) and make-up.
+  - Body-shape measurements.
+- **A character pipeline.**
+  - `brief` → `fill` → `profile` → `generate`: a background (who the character is) becomes a profile (how they look, in words, with reasons), which becomes the character file.
+  - Missing background is written by the coding agent, or by a seeded offline filler (`fill --auto`).
+  - User-given fields are never overwritten.
+- **Agent skills** in `.claude/skills/`: background, profile, build and add-feature. `AGENTS.md` is now a router.
+- **Existing characters unchanged.** New features at their defaults add nothing, so Ace, Juno and Rook keep their look hashes and approvals. Motion Forge clips that use CBE need their model sheets approved again, because the minor version changed.
+
 ## 0.2.1 (2026-12-29)
 - Leaps no longer freeze in the air or stop before landing: the airborne drawings fill the whole flight, the body moves on a gravity arc (steady across, faster near the ground) and touches down exactly on the landing's contact frame. A following `land` action decides the flight time; `dur` is used only without one.
 

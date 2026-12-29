@@ -6,7 +6,7 @@
   else if (root.MotionForgeExtensions) root.MotionForgeExtensions.register(ext);
 })(typeof globalThis !== "undefined" ? globalThis : this, function (PACKS) {
   "use strict";
-  const VERSION = "0.2.1";
+  const VERSION = "0.3.0";
   const LOOPS = ["idle", "guard", "run", "hover", "fly"], SHOTS = ["punch", "kick", "block", "hit", "leap", "land"], ACTIONS = [...LOOPS, ...SHOTS];
   const VIEWS = ["front", "three-quarter", "side", "back"], MOODS = ["neutral", "grit", "shout", "smirk"];
   const MAX_ASSETS = 96; // the engine allows 100 per project; leave room for a logo or two
@@ -290,7 +290,7 @@
   const names = Object.values(PACKS).map((p) => `${p.id} (look "${p.look}", faces ${p.facings.join("/")}${p.stage === "draft" ? ", DRAFT" : ""})`).join("; ");
   return {
     id: "cbe", name: "Character Builder Engine", subject: "character", version: VERSION, api: 1, license: "MIT",
-    description: "Original comic-book heroes and villains in flexible rubber suits: inked 3D bodies that stretch, squash and fold, with capes, expressions and an action library.",
+    description: "Original characters, from comic-book heroes and villains in rubber suits to everyday people with detailed faces, hair and clothes: inked 3D bodies with expressions and an action library.",
     guide: `Use for people, heroes and villains that act. Characters: ${names || "none installed"}. Always pass the look hash. A project holds at most ${MAX_ASSETS} different frames (an action uses 7–25 per character, depending on its build; repeats are free). step "auto" thins frames to fit; for full smoothness give each busy shot its own project. New characters are built with scripts/cbe.cjs in the motion-forge-cbe repository.`,
     components: { character, portrait, duel },
     _internal: { plan, rootAt, PACKS },

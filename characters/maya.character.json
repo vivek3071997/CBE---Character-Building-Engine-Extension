@@ -1,0 +1,104 @@
+{
+  "cbe": 1,
+  "id": "maya",
+  "name": "Maya Okafor",
+  "body": {
+    "gender": 0,
+    "age": 0.569,
+    "muscle": 0.5,
+    "weight": 0.5,
+    "height": 0.25,
+    "proportions": 0.55,
+    "ancestry": {
+      "african": 0.5,
+      "asian": 0,
+      "caucasian": 0.5
+    },
+    "shape": {}
+  },
+  "skin": "#8a5a38",
+  "eyes": {
+    "iris": "#3b2414"
+  },
+  "hair": {
+    "style": "curly",
+    "color": "#141010"
+  },
+  "face": {
+    "shape": "oval",
+    "shapeAmount": 0.5,
+    "upperLip": 0.6,
+    "lowerLip": 0.7,
+    "cheekbones": 0.8,
+    "noseWidth": 0.6,
+    "nostrils": 0.5
+  },
+  "brows": {
+    "thickness": 0.5,
+    "arch": 0,
+    "length": 0.5
+  },
+  "facialHair": {
+    "style": "none"
+  },
+  "marks": {
+    "freckles": 0.65,
+    "moles": 0.35,
+    "wrinkles": 0,
+    "blush": 0,
+    "scar": 0
+  },
+  "makeup": {
+    "liner": 0
+  },
+  "accessories": {
+    "glasses": {
+      "style": "round"
+    }
+  },
+  "persona": {
+    "role": "civilian",
+    "tempo": 1.08
+  },
+  "render": {
+    "facings": [
+      "right"
+    ],
+    "size": 900,
+    "fps": 30,
+    "loopFps": 15
+  },
+  "license": {
+    "author": "Motion Forge contributors",
+    "license": "CC0-1.0",
+    "originality": "original design"
+  },
+  "materials": {},
+  "weave": "fine",
+  "outfit": {
+    "top": {
+      "style": "tee",
+      "color": "#ff6b6b",
+      "pattern": "stripes",
+      "accent": "#ffffff"
+    },
+    "jacket": {
+      "style": "none",
+      "color": "#2a2f4a"
+    },
+    "bottom": {
+      "style": "jeans",
+      "color": "#3d5a80"
+    },
+    "shoes": {
+      "style": "sneakers",
+      "color": "#f2f2f2"
+    }
+  },
+  "style": {
+    "gloss": 0.25,
+    "folds": 0.7,
+    "muscle": 0.6,
+    "halftone": 0.35
+  }
+}

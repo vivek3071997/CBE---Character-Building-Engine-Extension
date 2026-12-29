@@ -136,13 +136,11 @@ def suit(src, J):
     lips = ((x / 0.0145)._m("POWER", 2) + ((z - face["mouth"][2]) / 0.0050)._m("POWER", 2)).below(1.0, 0.5) * head.above(0.6, 0.2) * y.below(face["mouth"][1] + 0.02)
     col = g.mix(lips * 0.6, col, (sk[0] * 0.62, sk[1] * 0.36, sk[2] * 0.36, 1))
     ez = face["eye"][2]
-    if src["mask"] in ("none", "domino"):
-        ex = face["eye"][0]
-        bz = z - (ez + 0.0125) - (ax - ex) * 0.12
-        brow = ((ax - ex - 0.002) / 0.0145)._m("POWER", 2) + (bz / 0.0029)._m("POWER", 2)
-        col = g.mix(brow.below(1.0, 0.4) * y.below(face["eye"][1] + 0.014), col, tuple(c * 0.6 for c in srgb(src["hair"]["color"])[:3]) + (1,))
+    import people
+    col = people.brows(g, src, J, col, x, y, z, ax, head)
     inner = y.above(face["mouth"][1] + 0.004, 0.003) * y.below(face["front"] + 0.075) * ax.below(0.015) * (z - face["mouth"][2]).abs().below(0.014) * head.above(0.6, 0.2)
     col = g.mix(inner, col, (0.05, 0.008, 0.008, 1))
+    col = people.face_details(g, src, J, col, x, y, z, ax, head, rest, sk)
     metal, rough, glow = S(g, 0.0), n * 0.25 + 0.38, S(g, 0.0)
     fabric = S(g, 0.0)
     seams = S(g, 0.0)
@@ -161,11 +159,15 @@ def suit(src, J):
     # suit covers everything below the neck line
     neck = J["neck_z"] + (0.0 if src["mask"] != "none" else -0.012)
     zn = z - (y - J["neck_y"]) * 0.30     # the collar dips under the chin
-    covered = zn.below(neck).max(arm.above(0.02))
-    if src["sleeves"] != "long":     # bare arms: a cap sleeve or none
-        covered = covered * arm.below({"none": 0.10, "short": 0.52}[src["sleeves"]], 0.004)
-    paint(covered, "primary")
-    lines = [(zn - neck).abs() + arm * 10]
+    if src.get("outfit"):            # everyday clothes instead of a suit
+        lines = []
+        covered, _ = people.clothes(g, src, J, paint, lines, x, y, z, ax, arm, leg)
+    else:
+        covered = zn.below(neck).max(arm.above(0.02))
+        if src["sleeves"] != "long":     # bare arms: a cap sleeve or none
+            covered = covered * arm.below({"none": 0.10, "short": 0.52}[src["sleeves"]], 0.004)
+        paint(covered, "primary")
+        lines = [(zn - neck).abs() + arm * 10]
     torso = arm.below(0.25, 0.05)
     top, waist, hip = J["chest_top"], J["waist_z"], J["hip_z"]
     sx = J["shoulder_x"]

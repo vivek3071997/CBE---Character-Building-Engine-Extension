@@ -1,0 +1,84 @@
+{
+  "cbe": 1,
+  "id": "maya",
+  "name": "Maya Okafor",
+  "role": "civilian",
+  "body": {
+    "gender": "female",
+    "age": 34,
+    "build": "average",
+    "height": "short"
+  },
+  "ancestry": {
+    "african": 0.5,
+    "asian": 0,
+    "caucasian": 0.5
+  },
+  "skin": {
+    "tone": "brown",
+    "undertone": "warm",
+    "marks": {
+      "freckles": "medium",
+      "moles": "light",
+      "wrinkles": "none",
+      "blush": "none",
+      "scar": "none"
+    }
+  },
+  "face": {
+    "shape": "oval",
+    "features": [
+      "full lips",
+      "high cheekbones",
+      "broad nose"
+    ],
+    "brows": [
+      "straight brows"
+    ]
+  },
+  "eyes": {
+    "color": "dark brown"
+  },
+  "hair": {
+    "style": "curly",
+    "color": "black"
+  },
+  "facialHair": {
+    "style": "none"
+  },
+  "makeup": {
+    "lips": null,
+    "liner": "none"
+  },
+  "outfit": {
+    "top": "tee",
+    "pattern": "stripes",
+    "jacket": "none",
+    "bottom": "jeans",
+    "shoes": "sneakers",
+    "belt": false,
+    "colors": {
+      "top": "#ff6b6b",
+      "accent": "#ffffff",
+      "jacket": "#2a2f4a",
+      "bottom": "#3d5a80",
+      "shoes": "#f2f2f2"
+    }
+  },
+  "accessories": {
+    "glasses": "round"
+  },
+  "movement": {
+    "temperament": "cheerful",
+    "tempo": 1.08
+  },
+  "fine": {
+    "face": {},
+    "shape": {}
+  },
+  "reasons": [
+    "base mesh blend from heritage \"Nigerian-British\"",
+    "build \"average\": picked for a civilian bookshop owner",
+    "outfit for a bookshop owner: tee, jeans, sneakers"
+  ]
+}

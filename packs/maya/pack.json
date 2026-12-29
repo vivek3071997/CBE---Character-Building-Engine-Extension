@@ -1,0 +1,89 @@
+{
+  "cbe": 1,
+  "id": "maya",
+  "name": "Maya Okafor",
+  "look": "ec0dd61e",
+  "stage": "full",
+  "facings": [
+    "right"
+  ],
+  "span": 1.4200000000000002,
+  "foot": 0.12,
+  "clips": {
+    "idle": {
+      "frames": 25,
+      "fps": 15,
+      "loop": true
+    },
+    "guard": {
+      "frames": 15,
+      "fps": 15,
+      "loop": true
+    },
+    "run": {
+      "frames": 22,
+      "fps": 30,
+      "loop": true
+    },
+    "hover": {
+      "frames": 19,
+      "fps": 15,
+      "loop": true
+    },
+    "fly": {
+      "frames": 25,
+      "fps": 30,
+      "loop": true
+    },
+    "punch": {
+      "frames": 21,
+      "fps": 30,
+      "loop": false,
+      "contact": 0.44
+    },
+    "kick": {
+      "frames": 24,
+      "fps": 30,
+      "loop": false,
+      "contact": 0.42
+    },
+    "block": {
+      "frames": 15,
+      "fps": 30,
+      "loop": false,
+      "contact": 0.35
+    },
+    "hit": {
+      "frames": 17,
+      "fps": 30,
+      "loop": false
+    },
+    "leap": {
+      "frames": 21,
+      "fps": 30,
+      "loop": false,
+      "contact": 0.3
+    },
+    "land": {
+      "frames": 25,
+      "fps": 30,
+      "loop": false,
+      "contact": 0.2
+    }
+  },
+  "persona": {
+    "role": "civilian",
+    "tempo": 1.08,
+    "sounds": {
+      "hit": "bonk",
+      "step": "tick",
+      "land": "land",
+      "swing": "whoosh"
+    }
+  },
+  "license": {
+    "author": "Motion Forge contributors",
+    "license": "CC0-1.0",
+    "originality": "original design"
+  }
+}

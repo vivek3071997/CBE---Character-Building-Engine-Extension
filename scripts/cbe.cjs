@@ -3,6 +3,11 @@
 // Character Builder Engine authoring CLI (local, offline, no AI model or API key needed).
 //   node scripts/cbe.cjs doctor                      check Blender and MPFB
 //   node scripts/cbe.cjs list                        characters, looks and build state
+//   Character pipeline (brief -> background -> profile -> character file):
+//   node scripts/cbe.cjs brief <id> [--name N] [--role R] [--age A] [--gender G] [--heritage H] [--occupation O] [--notes "how they look"]
+//   node scripts/cbe.cjs fill <id> [--answers file.json | --auto]   fill a background's gaps (agent answers, or the offline filler)
+//   node scripts/cbe.cjs profile <id> [--force]          background -> characters/<id>.profile.json (+ a readable card)
+//   node scripts/cbe.cjs generate <id> [--force]         profile -> characters/<id>.character.json, then draft it
 //   node scripts/cbe.cjs new <id> [--from ace]       start a character from an existing one
 //   node scripts/cbe.cjs draft <id>                  model sheet only (about a minute): turnaround and expressions
 //   node scripts/cbe.cjs approve <id>                record the user's approval of the drafted look
@@ -46,7 +51,8 @@ async function render(src, mode, jobs, extra = {}) {
   const outs = await Promise.all(jobs.map(async (j, i) => {
     const label = `${src.id}-${mode}-${i}`, out = at("build", label), file = at("build", `${label}.json`);
     fs.rmSync(out, { recursive: true, force: true });
-    write(file, { source: src, out, mode, size: src.render.size, samples: 32, quality: 82, facings: src.render.facings, moods: S.MOODS, clips: [], ...extra, ...j });
+    // Blender gets the expanded recipe: resolved MPFB targets, garment materials, shoes.
+    write(file, { source: S.features.expand(src), out, mode, size: src.render.size, samples: 32, quality: 82, facings: src.render.facings, moods: S.MOODS, clips: [], ...extra, ...j });
     await run(["-P", at("blender", "cbe_build.py"), "--", file], label);
     return out;
   }));
@@ -101,6 +107,8 @@ async function main([cmd, id, ...rest] = process.argv.slice(2)) {
     const { src } = source(opt("from", "ace"));
     write(f, { ...src, id, name: id[0].toUpperCase() + id.slice(1) });
     console.log(`Created characters/${id}.character.json. Edit it, then run: node scripts/cbe.cjs draft ${id}`);
+  } else if (["brief", "fill", "profile", "generate", "card"].includes(cmd)) {
+    return require("./pipeline.cjs").run(cmd, id, opt, { at, read, write, has: (n) => rest.includes(`--${n}`) });
   } else if (cmd === "draft") {
     const { src, look } = source(id);
     savePack(src, look, "draft", await render(src, "draft", [{}]));

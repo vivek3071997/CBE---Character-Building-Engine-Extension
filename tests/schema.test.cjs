@@ -30,7 +30,7 @@ test("look follows design, not timing, sounds, size or name", () => {
   assert.notEqual(S.look(S.normalise({ ...base(), style: { gloss: 0.5 } })), a);
 });
 test("shipped characters are valid, original and licensed", () => {
-  for (const id of ["ace", "juno", "rook"]) {
+  for (const id of ["ace", "juno", "maya", "rook"]) {
     { const s = source(id); assert.equal(S.look(S.normalise(s.src)), s.look, "a copied file keeps its look"); }
     const { src } = source(id);
     assert.equal(src.id, id);
