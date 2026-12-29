@@ -375,7 +375,7 @@ if mode == "glb":
     bpy.ops.object.select_all(action="DESELECT")
     for o in [rig, *parts.values(), *arm, *heads, *badge, *tops] + ([cape] if cape else []):
         if not o.hide_render or o is cape:
-            o.hide_set(False); o.select_set(True)
+            o.hide_viewport = False; o.hide_set(False); o.select_set(True)
         for m in list(o.modifiers):
             if m.type in ("CLOTH", "PARTICLE_SYSTEM"): o.modifiers.remove(m)
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, src["id"] + ".glb"), use_selection=True, export_animation_mode="NLA_TRACKS",
