@@ -16,5 +16,10 @@ description: Generate a CBE character file from its profile, draft the model she
 4. Only after the user's explicit yes: `node scripts/cbe.cjs approve <id>`, then `node scripts/cbe.cjs build <id>` (minutes; run it in the background). Never approve on your own judgement or edit `*.approval.json`.
 5. Check a few frames in `packs/<id>/`, then use the character in Motion Forge (its `models` approval there is separate).
 
+## Styles and the GPU
+- The drawing style (`style.visual`) is part of the look. To show a character in another style, change it in the profile, then generate, draft and approve again.
+- Before rendering in the **realistic** style, run `node scripts/cbe.cjs gpu`. If GPU path tracing is "not decided", tell the user what the card is and that CBE keeps it under 80% of its memory. Ask whether CBE may use it, in its own last line. Run `gpu --allow` (or `--deny`) only on their answer. Without a yes, realistic renders with EEVEE.
+- If a render stops at the VRAM limit, pass on its message. Never raise `gpu.limit` without the user's consent.
+
 ## What is painted and what is geometry
 Clothes, jackets, patterns, brows, freckles, wrinkles, make-up and stubble/beards are **painted** on the body, so they follow every pose exactly. Trousers and coats are therefore fitted to the body, not loose. Hair (all styles, including long, ponytail and bun), glasses, gloves, boots, shoes, capes and armour are **geometry**. Skirts are painted for now. Tell the user when a request needs loose cloth.

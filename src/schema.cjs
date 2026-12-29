@@ -89,7 +89,8 @@ function normalise(input) {
   only(em, ["shape", "material", "size", "raise"], "emblem"); only(c, ["enabled", "material", "lining", "trim", "length", "flare", "stiffness", "width", "collar"], "cape");
   only(per, ["tempo", "sounds", "role"], "persona"); only(snd, ["hit", "step", "land", "swing"], "persona.sounds"); only(rn, ["facings", "size", "clips", "fps", "loopFps"], "render"); only(li, ["author", "license", "originality"], "license");
   const stl = part(src.style, "style");
-  only(stl, ["render", "ink", "black", "shadow", "halftone", "dots", "gloss", "feather", "muscle", "folds"], "style");
+  only(stl, ["visual", "render", ...F.visual.KEYS], "style");
+  if (stl.render !== undefined) pick(stl.render, "comic", RENDERS, "style.render");
   const list = (v, d, all, at) => { if (v === undefined) return d; if (!Array.isArray(v) || !v.length || v.some((x) => !all.includes(x))) { err(at, `expected a list of ${all.join(", ")}`); return d; } return all.filter((x) => v.includes(x)); };
   if (src.license !== undefined || errors.length === 0) for (const k of ["author", "license", "originality"]) if (typeof li[k] !== "string" || !li[k].trim()) err(`license.${k}`, "is required (state who made it, its licence, and that the design is original)");
   const out = {
@@ -102,10 +103,9 @@ function normalise(input) {
     armour, emblem: { shape: pick(em.shape, "none", EMBLEMS, "emblem.shape"), material: mat(em.material, "primary", "emblem.material"), size: num(em.size, 0.045, 0.015, 0.08, "emblem.size"), raise: num(em.raise, 0, -0.05, 0.05, "emblem.raise") },
     cape: { enabled: c.enabled === true, material: mat(c.material, "primary", "cape.material"), lining: hex(c.lining, "#201018", "cape.lining"), trim: c.trim ? mat(c.trim, null, "cape.trim") : null, length: num(c.length, 0.6, 0.3, 0.75, "cape.length"), flare: num(c.flare, 2, 1, 2.6, "cape.flare"), stiffness: num(c.stiffness, 0.35, 0, 1, "cape.stiffness"), width: num(c.width, 1, 0.4, 1, "cape.width"), collar: c.collar === true },
     headband: src.headband ? mat(src.headband, null, "headband") : null, sleeves: pick(src.sleeves, "long", SLEEVES, "sleeves"),
-    // comic = inked print look; the numbers are light levels (0 dark, 1 lit) and strengths
-    style: { render: pick(stl.render, "comic", RENDERS, "style.render"), ink: num(stl.ink, 1, 0.2, 2.5, "style.ink"), black: num(stl.black, 0.12, 0, 0.5, "style.black"), shadow: num(stl.shadow, 0.34, 0, 0.8, "style.shadow"),
-      halftone: num(stl.halftone, 0.4, 0, 1, "style.halftone"), dots: num(stl.dots, 90, 40, 240, "style.dots"), gloss: num(stl.gloss, 1, 0, 2, "style.gloss"), feather: num(stl.feather, 0.16, 0, 0.6, "style.feather"),
-      muscle: num(stl.muscle, 1.5, 0, 2, "style.muscle"), folds: num(stl.folds, 1, 0, 2, "style.folds") },
+    // visual style preset (comic, cartoon, anime, pastel, sketch, crayon, watercolor, noir, realistic); the numbers are
+    // light levels (0 dark, 1 lit) and strengths, defaulting to the preset's (src/features/visual.cjs)
+    style: F.visual.normalise(stl, { num, pick }, stl.render),
     face: feat.face, brows: feat.brows, facialHair: feat.facialHair, marks: feat.marks, makeup: feat.makeup, outfit: feat.outfit, accessories: feat.accessories,
     persona: { role: pick(per.role, "hero", ROLES, "persona.role"), tempo: num(per.tempo, 1, 0.5, 1.6, "persona.tempo"), sounds: Object.fromEntries([["hit", "bonk"], ["step", "tick"], ["land", "land"], ["swing", "whoosh"]].map(([k, d]) => [k, pick(snd[k], d, SOUNDS, `persona.sounds.${k}`)])) },
     render: { facings: list(rn.facings, ["right"], FACINGS, "render.facings"), clips: list(rn.clips, CLIPS, CLIPS, "render.clips"), size: Math.round(num(rn.size, 900, 400, 1600, "render.size")),
@@ -126,7 +126,7 @@ function look(src) {
   const { cbe, id, name, persona, render, license, ...all } = src;
   // features at their defaults are left out, so characters made before a feature existed keep their look
   NEUTRAL = NEUTRAL || F.normalise({}, { num: (v, d) => d, pick: (v, d) => d, hex: (v, d) => d, part: () => ({}), only: () => {}, isObj });
-  const rest = { ...all, body: { ...all.body } };
+  const rest = { ...all, body: { ...all.body }, style: F.visual.legacy(all.style) };
   for (const k of ["face", "brows", "facialHair", "marks", "makeup", "outfit", "accessories"]) if (k in rest && stable(rest[k]) === stable(NEUTRAL[k])) delete rest[k];
   if (rest.body.shape && stable(rest.body.shape) === stable(NEUTRAL.shape)) delete rest.body.shape;
   return crypto.createHash("sha256").update(stable({ v: LOOK_VERSION, rest })).digest("hex").slice(0, 8);

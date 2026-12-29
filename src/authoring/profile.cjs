@@ -5,6 +5,7 @@
 const V = require("./vocab.cjs");
 const { rng } = require("./rng.cjs");
 const B = require("./background.cjs");
+const VIS = require("../features/visual.cjs");
 
 const HERITAGE = [
   [/afric|nigeri|ghana|kenya|ethiop|somal|congo|jamaic|haiti|caribbean|black/, { african: 1 }],
@@ -120,6 +121,7 @@ function make(bg) {
     ...(outfit ? { outfit } : { suit }),
     accessories: { glasses },
     movement: { temperament: bg.temperament, tempo: V.TEMPERAMENTS[bg.temperament] },
+    visual: bg.visual || VIS.fromWords(bg.lookNotes) || "comic",
     fine: { face: {}, shape: {} },
     reasons: why,
   };
@@ -140,6 +142,7 @@ function card(bg, p) {
     o ? `- **Clothes:** ${o.pattern !== "plain" ? `${o.pattern} ` : ""}${o.top}${o.jacket !== "none" ? `, ${o.jacket}` : ""}, ${o.bottom}, ${o.shoes}${o.belt ? ", belt" : ""}.` : `- **Suit:** ${s.primary} / ${s.secondary} / ${s.accent}; mask ${s.mask}${s.cape ? "; cape" : ""}.`,
     p.accessories.glasses !== "none" ? `- **Glasses:** ${p.accessories.glasses}.` : null,
     `- **Moves:** ${p.movement.temperament} (tempo ${p.movement.tempo}).`,
+    `- **Drawn as:** ${p.visual || "comic"} (${VIS.VISUALS[p.visual || "comic"].about}).`,
     "",
     "Why: " + p.reasons.join("; ") + ".",
   ].filter((l) => l !== null).join("\n");

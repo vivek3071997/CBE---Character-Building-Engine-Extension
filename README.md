@@ -97,11 +97,29 @@ What you can set (every field is validated, and errors name the field):
   - sneakers, shoes or boots, and a belt
   - `accessories.glasses`: round, square, aviator or sunglasses
 - **Figure:** `body.shape` (shoulders, chest, waist, hips, belly, V-shape, torso and neck length).
-- **Print style:** `ink`, `black`, `shadow`, `halftone`, `dots`, `gloss`, `feather`, `muscle`, `folds`, or `"render": "real"` for a non-comic finish.
+- **Visual style and print numbers:** `style.visual` (see Visual styles), and `ink`, `black`, `shadow`, `halftone`, `dots`, `gloss`, `feather`, `muscle`, `folds`, `texture`, `saturation`. The old `"render": "real"` still means realistic.
 - **Persona:** tempo and sounds.
 - **Smoothness:** `render.fps` and `render.loopFps` (10, 15 or 30). Without them each action uses its classic 6–16 fps. Ace and Rook use 30 for actions and 15 for the idle, guard and hover loops: real in-between frames rendered in Blender, not blends.
 
 `node scripts/cbe.cjs glb <id>` also exports a rigged, animated, Draco-compressed `.glb` for other 3D tools. Its materials are plain; the comic finish exists only in the rendered frames.
+
+## Visual styles
+
+The same character can be drawn as **comic** (the default), **cartoon**, **anime**, **pastel**, **sketch**, **crayon**, **watercolor**, **noir** or **realistic**. Choose one in any of these ways:
+- write it in the description, for example `--notes "anime style, long hair"`
+- pass `brief --style sketch`
+- set `"style": { "visual": "crayon" }` in a character file
+
+Each style is a preset of the print numbers (`ink`, `shadow`, `texture`, `saturation` and the rest), and any number you set yourself wins. `node scripts/cbe.cjs styles` lists them. A style is part of the look, so changing it means a new draft and approval.
+
+## GPU
+
+`node scripts/cbe.cjs gpu` shows your graphics card, how much memory it has, and what CBE may use.
+
+- **Drawing:** Blender always draws (EEVEE) on the graphics card. CBE keeps the whole card at or under **80% of its memory**, counting other programs too. It starts its jobs one by one while there's room, and stops and requeues a job if the card goes over. You can change the limit, for example with `gpu --allow --limit 0.7`.
+- **Realistic style:** it uses GPU path tracing (Cycles) only after you allow it with `node scripts/cbe.cjs gpu --allow`. Use `--deny` to keep it off. Until you allow it, realistic renders with EEVEE.
+
+The decision is stored in `cbe.config.local.json`, on your machine only.
 
 ## What it adds beyond the core
 

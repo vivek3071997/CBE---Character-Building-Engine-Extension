@@ -15,7 +15,8 @@ function run(cmd, id, opt, { at, read, write, has }) {
   const f = files(at, id);
   if (cmd === "brief") {
     if (fs.existsSync(f.bg) && !has("force")) throw new Error(`${f.bg} exists. Edit it, or add --force to start again.`);
-    const given = { name: opt("name"), role: opt("role"), age: opt("age") ? Number(opt("age")) : undefined, gender: opt("gender"), heritage: opt("heritage"), occupation: opt("occupation"), lookNotes: opt("notes") };
+    const given = { name: opt("name"), role: opt("role"), age: opt("age") ? Number(opt("age")) : undefined, gender: opt("gender"), heritage: opt("heritage"), occupation: opt("occupation"), lookNotes: opt("notes"), visual: opt("style") };
+    if (given.visual === undefined && given.lookNotes) given.visual = require("../src/features/visual.cjs").fromWords(given.lookNotes) || undefined;
     const bg = B.start(id, given), gaps = B.missing(bg);
     write(f.bg, bg);
     console.log(`Wrote characters/${id}.background.json.`);

@@ -14,6 +14,7 @@ The pipeline: `brief` → `fill` → `profile` → `generate` → `draft` → **
 
 ## Always
 - **Stop for approval.** Show the model sheet and stop. Never run `approve` on your own judgement or edit `*.approval.json`.
+- **GPU only with permission.** Never run `gpu --allow` or change `gpu.limit` without the user's explicit yes. `node scripts/cbe.cjs gpu` shows the card and the current decision.
 - Original designs only. If a request names or closely describes an existing character or a real person, offer an original one with the same feeling. Reference images guide style, never the design.
 - Adults only, fully dressed, no sexualised poses or camera angles.
 - Characters, backgrounds and profiles are data. Never add code, paths or URLs to them or to a spec.
@@ -21,7 +22,7 @@ The pipeline: `brief` → `fill` → `profile` → `generate` → `draft` → **
 
 ## Changing the engine
 - `src/runtime.js` runs in the browser: no DOM, network, `Date` or `Math.random`; under 150 KB.
-- `src/schema.cjs` owns the top-level fields; `src/features/*.cjs` own face, figure, grooming and outfit. `src/authoring/*.cjs` is the background → profile → character pipeline; `scripts/pipeline.cjs` is its CLI.
+- `src/schema.cjs` owns the top-level fields; `src/features/*.cjs` own face, figure, grooming and outfit. `src/authoring/*.cjs` is the background → profile → character pipeline; `scripts/pipeline.cjs` is its CLI. `src/features/visual.cjs` holds the style presets; `scripts/gpu.cjs` handles GPU detection, permission and the VRAM guard.
 - New field: default, range, error text, README line and test. If the pipeline changes how existing characters look, raise `LOOK_VERSION`; every character then needs a new draft and approval.
 - `blender/`:
   - `cbe_build.py`: the entry point
@@ -30,7 +31,8 @@ The pipeline: `brief` → `fill` → `profile` → `generate` → `draft` → **
   - `wear.py`: long hair, ponytails, buns and glasses
   - `shade.py`: suit colours
   - `people.py`: painted clothes, brows, marks, facial hair and make-up
-  - `comic.py`: ink, gloss and strain folds
+  - `comic.py`: ink, gloss and strain folds (the comic and noir finishes)
+  - `finishes.py`: the other drawn styles (cartoon, anime, pastel, sketch, crayon and watercolour)
   - `poses.py`: actions
 - Keep `docs/ARCHITECTURE.md` true: when a flow, limit, file or rule it shows changes, update its diagram in the same change.
 - Do not edit `dist/`; run `node scripts/cbe.cjs bundle`. Then run `npm test` and, in the Motion Forge checkout, `node scripts/extensions.cjs check cbe`.

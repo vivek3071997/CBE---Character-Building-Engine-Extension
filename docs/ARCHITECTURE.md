@@ -17,6 +17,8 @@ Contents:
 11. [Data model](#11-data-model)
 12. [The two approval gates](#12-the-two-approval-gates)
 13. [Rules that hold everywhere](#13-rules-that-hold-everywhere)
+14. [Visual styles](#14-visual-styles)
+15. [GPU use and the VRAM guard](#15-gpu-use-and-the-vram-guard)
 
 ---
 
@@ -87,9 +89,11 @@ flowchart TB
   subgraph node["Node (authoring CLI)"]
     cli["scripts/cbe.cjs<br/>doctor · list · new · draft<br/>approve · build · glb · bundle"]
     pipe["scripts/pipeline.cjs<br/>brief · fill · profile · generate · card"]
+    gpu["scripts/gpu.cjs<br/>detect · permission · VRAM guard"]
+    cli --> gpu
     authoring["src/authoring/<br/>background · profile · generate<br/>vocab (words) · rng (seeds)"]
     schema["src/schema.cjs<br/>validation, defaults,<br/>look hash"]
-    feats["src/features/<br/>face · figure · grooming · outfit"]
+    feats["src/features/<br/>face · figure · grooming · outfit · visual"]
     cli --> pipe --> authoring --> schema
     cli --> schema --> feats
   end
@@ -101,10 +105,12 @@ flowchart TB
     wearpy["wear.py<br/>long hair, ponytail, bun,<br/>glasses"]
     shadepy["shade.py<br/>suit materials, zones"]
     peoplepy["people.py<br/>painted clothes, brows, marks,<br/>facial hair, make-up"]
-    comicpy["comic.py<br/>ink, gloss, folds, halftone"]
+    comicpy["comic.py<br/>ink, gloss, folds, halftone<br/>(comic, noir)"]
+    finpy["finishes.py<br/>cartoon, anime, pastel, sketch,<br/>crayon, watercolour"]
     poses["poses.py<br/>11 actions as pose curves,<br/>CLIPS table, timing()"]
     entry --> bodypy & costume & shadepy & comicpy & poses
     costume --> wearpy
+    comicpy --> finpy
     shadepy --> peoplepy
   end
 
@@ -117,7 +123,7 @@ flowchart TB
     runtime["src/runtime.js<br/>pack() · plan() · stepped()<br/>perform() · rootAt()<br/>character · duel · portrait"]
   end
 
-  tests["tests/<br/>schema · runtime · contract · authoring"]
+  tests["tests/<br/>schema · runtime · contract · authoring · gpu"]
 
   chars --> cli
   cli -- "job.json" --> entry
@@ -614,3 +620,61 @@ flowchart LR
 - **Offline.** No downloads, AI services or API keys. Blender and MPFB run locally, and only for authoring.
 - **Original and adult.** Original designs only, adults only, fully dressed.
 - **Portable output.** A rendered project is ordinary layers and images, so it opens and renders without CBE.
+
+---
+
+## 14. Visual styles
+
+A style changes how the character is drawn, never who they are: the same mesh, rig, face and clothes go through a different finish. It is part of the look, so each style is its own approval.
+
+```mermaid
+flowchart LR
+  W(["'an anime style girl'<br/>or brief --style anime"]) --> V["visual.cjs fromWords()"]
+  V --> BG["background.visual"] --> PR["profile.visual"] --> CF["character.style.visual<br/>+ the preset's numbers<br/>(own numbers win)"]
+  CF --> Q{"visual"}
+  Q -- "comic, noir" --> C["comic.py finish<br/>halftone, gloss, black ink<br/>(noir: saturation 0)"]
+  Q -- "cartoon, anime, pastel,<br/>sketch, crayon, watercolor" --> F["finishes.py<br/>its own tone rule, grain and line colour"]
+  Q -- "realistic" --> R["no finish, no outline<br/>physical materials, AgX"]
+  C & F --> E["EEVEE"]
+  R --> G{"GPU path tracing allowed?"}
+  G -- yes --> CY["Cycles on the GPU<br/>96 samples, denoised"]
+  G -- "no / undecided" --> E
+```
+
+| Style | Tone | Line | Grain |
+| --- | --- | --- | --- |
+| comic | hard light and shadow, halftone dots, gloss | black ink | none |
+| cartoon | two flat tones, bright | bold black | none |
+| anime | crisp cel shadow tinted violet, rim light, hair shine | thin dark brown | none |
+| pastel | three soft steps toward lavender | thin lilac | chalk |
+| sketch | pencil hatching in three densities over a light wash | graphite | paper tooth |
+| crayon | two tones with directional strokes | dark wax | paper showing between strokes |
+| watercolor | soft washes, pigment pooling at shadow edges | thin sepia | granulation and blooms |
+| noir | comic in black and white, deep blacks | heavy black | halftone |
+| realistic | physically lit | none | none |
+
+Grain that belongs to the medium is fixed to the body's rest shape, so it moves with the character; hatching and halftone sit in screen space, like marks on paper.
+
+---
+
+## 15. GPU use and the VRAM guard
+
+```mermaid
+flowchart TD
+  S(["render() in cbe.cjs"]) --> D["gpu.cjs detect()<br/>nvidia-smi: name, total, used"]
+  D -- "no measurable card" --> ONE["run jobs one at a time"]
+  D --> B{"others already over<br/>the limit (80%)?"}
+  B -- yes --> STOP1["refuse, say how much is in use"]
+  B -- no --> A["admit a job while<br/>max(used, base + estimate × running) + estimate ≤ limit"]
+  A --> W["watch every second:<br/>learn the per-job estimate"]
+  W --> O{"over the limit?"}
+  O -- "no" --> W
+  O -- "yes, several running" --> K["stop the newest job,<br/>run one fewer at a time,<br/>queue it again"]
+  K --> A
+  O -- "yes, one job alone" --> STOP2["stop and explain:<br/>close GPU programs, lower render.size,<br/>or raise gpu.limit"]
+```
+
+- **Permission.** `node scripts/cbe.cjs gpu` shows the card, its memory and the decision. GPU path tracing (Cycles, used by the realistic style) is used only after the user's yes, recorded with `gpu --allow`; `gpu --deny` records a no. The decision and the limit live in the machine-local `cbe.config.local.json`.
+- **Drawing on the card.** Every Blender job draws with EEVEE, which always runs on the graphics card, as it did before. The guard covers these jobs too.
+- **The limit** counts everything on the card, including other programs: by default CBE keeps the total at or under 80%. `gpu --allow --limit 0.7` changes it (0.1 to 0.95).
+

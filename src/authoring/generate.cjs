@@ -65,10 +65,11 @@ function generate(p, { author = "Motion Forge contributors" } = {}) {
       materials: {}, weave: "fine",
       outfit: { top: { style: o.top, color: c.top, pattern: o.pattern, accent: c.accent }, jacket: { style: o.jacket, color: c.jacket }, bottom: { style: o.bottom, color: c.bottom },
         shoes: { style: o.shoes, color: c.shoes }, ...(o.belt ? { belt: "#3a2a1e" } : {}) },
-      // everyday cloth: matte, softer folds and muscle lines than a rubber suit
-      style: { gloss: 0.25, folds: 0.7, muscle: 0.6, halftone: 0.35 },
+      // everyday cloth in the comic finish: matte, softer folds and muscle lines than a rubber suit
+      style: (p.visual || "comic") === "comic" ? { gloss: 0.25, folds: 0.7, muscle: 0.6, halftone: 0.35 } : {},
     });
   }
+  if (p.visual && p.visual !== "comic") src.style = { ...(src.style || {}), visual: p.visual };   // the preset sets the finish's numbers
   S.normalise(src);          // throws with every problem listed
   return src;
 }

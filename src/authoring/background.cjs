@@ -16,7 +16,8 @@ const ERAS = ["modern", "retro", "future"];
 const TEMPS = Object.keys(TEMPERAMENTS);
 // fields a complete background has (the profile needs them)
 const REQUIRED = ["name", "role", "age", "gender", "heritage", "occupation", "personality", "temperament", "backstory"];
-const OPTIONAL = ["ancestry", "era", "setting", "build", "height", "lookNotes", "signature", "palette", "powers"];
+const OPTIONAL = ["ancestry", "era", "setting", "build", "height", "lookNotes", "signature", "palette", "powers", "visual"];
+const VISUALS = require("../features/visual.cjs").NAMES;
 const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
 
 function validate(bg) {
@@ -35,6 +36,7 @@ function validate(bg) {
   for (const k of ["heritage", "occupation", "setting", "build", "height"]) if (has(k) && (typeof bg[k] !== "string" || bg[k].length > 80)) err(k, "a short text (up to 80 characters)");
   for (const k of ["backstory", "lookNotes", "powers"]) if (has(k) && (typeof bg[k] !== "string" || bg[k].length > 1500)) err(k, "text up to 1500 characters");
   if (has("signature") && !(Array.isArray(bg.signature) && bg.signature.every((t) => typeof t === "string" && t.length <= 60))) err("signature", "a list of short items");
+  if (has("visual") && !VISUALS.includes(bg.visual)) err("visual", `one of ${VISUALS.join(", ")}`);
   if (has("palette") && !(Array.isArray(bg.palette) && bg.palette.length <= 5 && bg.palette.every((c) => /^#[\da-f]{6}$/i.test(c)))) err("palette", "up to 5 six-digit hex colours");
   if (has("ancestry")) {
     const a = bg.ancestry;

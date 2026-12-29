@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 (2026-12-29)
+- **Visual styles.** There are nine: comic, cartoon, anime, pastel, sketch, crayon, watercolor, noir and realistic.
+  - Choose one with words in a description ("anime style"), `brief --style`, or `style.visual`.
+  - Each is a preset of the finish numbers, and a character's own numbers win.
+  - New numbers `texture` and `saturation`.
+  - `cbe.cjs styles` lists them.
+- **GPU.**
+  - `cbe.cjs gpu` detects the card and its memory.
+  - GPU path tracing (Cycles) for the realistic style runs only after the user allows it (`gpu --allow`).
+  - A VRAM guard keeps the whole card at or under 80% (configurable): it admits Blender jobs while there's room, and stops and requeues the newest if the card goes over.
+- **Existing characters unchanged.** Comic characters keep their look hashes and approvals. Clips that use CBE need their model sheets approved again, because the minor version changed.
+
 ## 0.3.0 (2026-12-29)
 - **Everyday people.**
   - Outfits (top, pattern, jacket with lapels, trousers or jeans, shoes, belt) replace the suit for civilians.

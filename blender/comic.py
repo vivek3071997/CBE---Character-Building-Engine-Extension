@@ -69,7 +69,11 @@ class Gauge:
 
 
 def finish(mat, style, rubber=True, seams=True):
-    """Rebuild a material's lighting as printed comic art. Colours and masks made by shade.py are kept."""
+    """Rebuild a material's lighting as printed comic art. Colours and masks made by shade.py are kept.
+    Other drawn styles (cartoon, anime, pastel, sketch, crayon, watercolour) are in finishes.py; noir is comic in black and white."""
+    if style.get("visual", "comic") not in ("comic", "noir"):
+        import finishes
+        return finishes.finish(mat, style, rubber)
     t = mat.node_tree
     g = Graph.__new__(Graph); g.mat, g.nodes, g.links = mat, t.nodes, t.links
     b = g.bsdf = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED")
@@ -110,6 +114,9 @@ def finish(mat, style, rubber=True, seams=True):
     edge = style["shadow"]
     if isinstance(base, tuple):
         c = g.nodes.new("ShaderNodeRGB"); c.outputs[0].default_value = base; base = c.outputs[0]
+    if style.get("saturation", 1) != 1:      # noir: the same print, drained of colour
+        ds = g.nodes.new("ShaderNodeHueSaturation"); ds.inputs["Saturation"].default_value = style["saturation"]
+        g.links.new(base, ds.inputs["Color"]); base = ds.outputs[0]
     hsv = g.nodes.new("ShaderNodeHueSaturation")
     hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = .49, 1.1, .60
     g.links.new(base, hsv.inputs["Color"])
@@ -143,15 +150,17 @@ def finish(mat, style, rubber=True, seams=True):
 
 
 _ink = None
+INK_COLOR = (0.006, 0.006, 0.010, 1)     # cbe_build sets the style's line colour before the first outline
 
 
 def outline(ob, width):
     """Ink contour: an inflated, inside-out copy of the surface. Heavier below and behind, with a hand-drawn wobble."""
     global _ink
+    if width <= 0: return
     if _ink is None:
         _ink = bpy.data.materials.new("ink"); _ink.use_nodes = True
         nt = _ink.node_tree
-        e = nt.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value = (0.006, 0.006, 0.010, 1)
+        e = nt.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value = INK_COLOR
         nt.links.new(e.outputs[0], nt.nodes["Material Output"].inputs[0])
         _ink.use_backface_culling = True
     n = len(ob.data.vertices)

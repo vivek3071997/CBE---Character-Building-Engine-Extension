@@ -86,8 +86,10 @@ for o in [body] + [o for o in arm if o.name.endswith("glove") or o.name.endswith
     o.modifiers.move(len(o.modifiers) - 1, 1)
 wear = [body] + [o for o in arm if o.name.endswith(("glove", "boot"))]
 gauge = comic.Gauge(body, rig, wear)
-COMIC = style["render"] == "comic"
+COMIC = style.get("visual", "comic") != "realistic"      # every drawn style shares the comic lighting rig and outlines
 if COMIC:
+    import finishes
+    comic.INK_COLOR = finishes.INK.get(style.get("visual"), comic.INK_COLOR)
     soft = {m.name for o in wear for m in o.data.materials}
     for m in {m for o in [body, *arm, *heads, *badge, *tops, parts["eyes"], parts["teeth"], *([cape] if cape else [])] for m in o.data.materials}:
         skinlike = (m.name in soft or m.name.startswith("cowl")) and not src.get("outfit")    # everyday cloth is not rubber

@@ -98,3 +98,36 @@ test("features at their defaults leave the look hash alone", () => {
   assert.equal(plain, explicit);
   assert.notEqual(plain, S.look(S.normalise({ ...base, marks: { freckles: 0.5 } })));
 });
+
+// visual styles
+const VIS = require("../src/features/visual.cjs");
+test("words in a description pick the visual style", () => {
+  assert.equal(VIS.fromWords("an anime style girl"), "anime");
+  assert.equal(VIS.fromWords("a pencil sketch"), "sketch");
+  assert.equal(VIS.fromWords("drawn in crayon"), "crayon");
+  assert.equal(VIS.fromWords("soft pastel colours"), "pastel");
+  assert.equal(VIS.fromWords("photo-real"), "realistic");
+  assert.equal(VIS.fromWords("black and white noir"), "noir");
+  assert.equal(VIS.fromWords("a tall man"), null);
+});
+test("a style preset sets the finish numbers, and the character's own numbers win", () => {
+  const base = { cbe: 1, id: "tess", name: "Tess", materials: { primary: { color: "#2255aa" } }, license: { author: "t", license: "CC0-1.0", originality: "original design" } };
+  const s = S.normalise({ ...base, style: { visual: "sketch", ink: 1.1 } }).style;
+  assert.equal(s.visual, "sketch");
+  assert.equal(s.texture, VIS.VISUALS.sketch.texture);
+  assert.equal(s.ink, 1.1);
+  assert.throws(() => S.normalise({ ...base, style: { visual: "oil" } }), /style\.visual/);
+});
+test("each style is its own look; comic keeps the hash it had before styles", () => {
+  const base = { cbe: 1, id: "tess", name: "Tess", materials: { primary: { color: "#2255aa" } }, license: { author: "t", license: "CC0-1.0", originality: "original design" } };
+  const looks = VIS.NAMES.map((v) => S.look(S.normalise({ ...base, style: { visual: v } })));
+  assert.equal(new Set(looks).size, VIS.NAMES.length);
+  assert.equal(S.look(S.normalise(base)), S.look(S.normalise({ ...base, style: { visual: "comic" } })));
+  assert.equal(S.normalise({ ...base, style: { render: "real" } }).style.visual, "realistic");
+});
+test("the style flows from the user's words to the character file", () => {
+  const p = P.make(full("ani", { role: "civilian", lookNotes: "anime style, long hair" }));
+  assert.equal(p.visual, "anime");
+  assert.equal(S.normalise(G.generate(p)).style.visual, "anime");
+  assert.equal(P.make(full("ani", { role: "civilian", visual: "watercolor" })).visual, "watercolor");
+});

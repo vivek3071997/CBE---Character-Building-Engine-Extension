@@ -3,7 +3,7 @@
    Each lives in its own module with its vocabulary, validation and (where it shapes the body) MPFB targets.
    NEUTRAL holds each feature's default, so a character that does not use a feature keeps the look hash it had
    before the feature existed (see schema.look). */
-const face = require("./face.cjs"), figure = require("./figure.cjs"), grooming = require("./grooming.cjs"), outfit = require("./outfit.cjs");
+const face = require("./face.cjs"), figure = require("./figure.cjs"), grooming = require("./grooming.cjs"), outfit = require("./outfit.cjs"), visual = require("./visual.cjs");
 
 function normalise(src, h) {
   return {
@@ -32,4 +32,4 @@ function expand(src) {
   return { ...out, body: { ...out.body, targets: targets(src) } };
 }
 
-module.exports = { face, figure, grooming, outfit, normalise, targets, expand };
+module.exports = { face, figure, grooming, outfit, visual, normalise, targets, expand };

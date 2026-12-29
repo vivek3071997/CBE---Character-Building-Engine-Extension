@@ -15,6 +15,7 @@ The background is step 1 of 3: **background** (who) → **profile** (how they lo
    - `age` 18–95, `gender` female|male|nonbinary, `heritage` (a place or culture, in words), `occupation`
    - `personality`: 3–5 traits; `temperament`: calm|gentle|cheerful|energetic|stern|nervous|sly|tired (sets how fast they move)
    - `backstory`: 2–3 sentences with one concrete detail that could show in the look (a habit, a job, a scar, a favourite coat)
+   - `visual`: only when the user named a drawing style (comic, cartoon, anime, pastel, sketch, crayon, watercolor, noir, realistic); `brief --style` or words in `--notes` set it too
    - optional: `era` modern|retro|future, `setting`, `build`, `height`, `signature` (up to 6 short items), `palette` (2–5 hex colours), `powers` for heroes and villains
 3. Run `node scripts/cbe.cjs fill <id> --answers <file>`. Your fields are marked `agent`.
 4. Show the user a short summary (name, age, job, two traits, the backstory) and go on to the profile (skill cbe-character-profile). There is no approval stop here; the sheet is the approval.

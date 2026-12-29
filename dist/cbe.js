@@ -9,7 +9,7 @@ const CBE_PACKS = {"ace":{"cbe":1,"id":"ace","name":"Ace","look":"c0a8c2c2","sta
   else if (root.MotionForgeExtensions) root.MotionForgeExtensions.register(ext);
 })(typeof globalThis !== "undefined" ? globalThis : this, function (PACKS) {
   "use strict";
-  const VERSION = "0.3.0";
+  const VERSION = "0.4.0";
   const LOOPS = ["idle", "guard", "run", "hover", "fly"], SHOTS = ["punch", "kick", "block", "hit", "leap", "land"], ACTIONS = [...LOOPS, ...SHOTS];
   const VIEWS = ["front", "three-quarter", "side", "back"], MOODS = ["neutral", "grit", "shout", "smirk"];
   const MAX_ASSETS = 96; // the engine allows 100 per project; leave room for a logo or two

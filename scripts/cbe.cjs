@@ -3,6 +3,8 @@
 // Character Builder Engine authoring CLI (local, offline, no AI model or API key needed).
 //   node scripts/cbe.cjs doctor                      check Blender and MPFB
 //   node scripts/cbe.cjs list                        characters, looks and build state
+//   node scripts/cbe.cjs styles                      the visual styles (comic, cartoon, anime, pastel, sketch, ...)
+//   node scripts/cbe.cjs gpu [--allow | --deny]      the graphics card, its 80% VRAM limit, and permission for GPU path tracing
 //   Character pipeline (brief -> background -> profile -> character file):
 //   node scripts/cbe.cjs brief <id> [--name N] [--role R] [--age A] [--gender G] [--heritage H] [--occupation O] [--notes "how they look"]
 //   node scripts/cbe.cjs fill <id> [--answers file.json | --auto]   fill a background's gaps (agent answers, or the offline filler)
@@ -16,6 +18,7 @@
 //   node scripts/cbe.cjs bundle                      rebuild dist/cbe.js from src/ and packs/
 const fs = require("node:fs"), path = require("node:path"), { spawn } = require("node:child_process");
 const S = require("../src/schema.cjs");
+const GPU = require("./gpu.cjs");
 const ROOT = path.join(__dirname, "..");
 const at = (...p) => path.join(ROOT, ...p);
 const read = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8").replace(/^\uFEFF/, "")); } catch (e) { if (d !== undefined && e.code === "ENOENT") return d; throw new Error(`${f}: ${e.message}`); } };
@@ -36,9 +39,10 @@ function blender() {
   if (!hit) throw new Error('Blender not found. Install Blender 4.5 LTS and set {"blender": "<path>"} in cbe.config.local.json (see README, Setup).');
   return hit;
 }
-function run(args, label) {
+function run(args, label, hold = () => {}) {
   return new Promise((ok, no) => {
     const p = spawn(blender(), ["-b", "--python-exit-code", "3", ...args], { stdio: ["ignore", "pipe", "pipe"] });
+    hold(p);
     let log = "";
     const eat = (d) => { log += d; for (const l of String(d).split(/\r?\n/)) if (l.startsWith("CBE")) console.log(`  [${label}] ${l.slice(4)}`); };
     p.stdout.on("data", eat); p.stderr.on("data", eat);
@@ -48,15 +52,19 @@ function run(args, label) {
 }
 async function render(src, mode, jobs, extra = {}) {
   // Each job is its own Blender process with its own output folder, so jobs never share state.
-  const outs = await Promise.all(jobs.map(async (j, i) => {
+  // gpu.schedule keeps the graphics card under its VRAM limit, stopping and re-running jobs if it must.
+  const eng = GPU.engineFor(src);
+  if (eng.note) console.log(`  ${eng.note}`);
+  if (eng.engine === "cycles") console.log(`  Realistic style: GPU path tracing on ${GPU.detect().name}.`);
+  return GPU.schedule(jobs.map((j, i) => ({ j, i })), ({ j, i }) => {
     const label = `${src.id}-${mode}-${i}`, out = at("build", label), file = at("build", `${label}.json`);
     fs.rmSync(out, { recursive: true, force: true });
     // Blender gets the expanded recipe: resolved MPFB targets, garment materials, shoes.
-    write(file, { source: S.features.expand(src), out, mode, size: src.render.size, samples: 32, quality: 82, facings: src.render.facings, moods: S.MOODS, clips: [], ...extra, ...j });
-    await run(["-P", at("blender", "cbe_build.py"), "--", file], label);
-    return out;
-  }));
-  return outs;
+    write(file, { source: S.features.expand(src), out, mode, size: src.render.size, samples: 32, quality: 82, facings: src.render.facings, moods: S.MOODS, clips: [], ...eng, ...extra, ...j });
+    let proc = null;
+    const done = run(["-P", at("blender", "cbe_build.py"), "--", file], label, (p) => { proc = p; }).then(() => out);
+    return { done, kill: () => { if (proc) proc.kill(); } };
+  });
 }
 function savePack(src, look, stage, outs) {
   const dir = at("packs", src.id), meta = { clips: {} };
@@ -107,6 +115,19 @@ async function main([cmd, id, ...rest] = process.argv.slice(2)) {
     const { src } = source(opt("from", "ace"));
     write(f, { ...src, id, name: id[0].toUpperCase() + id.slice(1) });
     console.log(`Created characters/${id}.character.json. Edit it, then run: node scripts/cbe.cjs draft ${id}`);
+  } else if (cmd === "gpu") {
+    rest.unshift(id);       // gpu takes no id: its first word is a flag
+    if (rest.includes("--allow") || rest.includes("--deny")) {
+      const lim = opt("limit") ? Number(opt("limit")) : undefined;
+      if (lim !== undefined && !(lim > 0.1 && lim <= 0.95)) throw new Error("--limit is a fraction of the card's memory, from 0.1 to 0.95 (default 0.8).");
+      GPU.decide(rest.includes("--allow"), lim);
+      console.log(rest.includes("--allow") ? "Recorded: GPU path tracing allowed." : "Recorded: GPU path tracing not allowed.");
+    }
+    console.log(GPU.report());
+  } else if (cmd === "styles") {
+    const V = S.features.visual;
+    for (const n of V.NAMES) console.log(`  ${n.padEnd(11)} ${V.VISUALS[n].about}`);
+    console.log('Set one with "style": { "visual": "<name>" } in a character file, --style <name> on brief, or words like "anime style" in --notes.');
   } else if (["brief", "fill", "profile", "generate", "card"].includes(cmd)) {
     return require("./pipeline.cjs").run(cmd, id, opt, { at, read, write, has: (n) => rest.includes(`--${n}`) });
   } else if (cmd === "draft") {
@@ -138,5 +159,5 @@ async function main([cmd, id, ...rest] = process.argv.slice(2)) {
   } else if (cmd === "bundle") bundle();
   else console.log(fs.readFileSync(__filename, "utf8").split("\n").filter((l) => l.startsWith("//")).map((l) => l.slice(3)).join("\n"));
 }
-module.exports = { bundle, source, main };
+module.exports = { bundle, source, main, render };  // render is exported for tests and tools
 if (require.main === module) main().catch((e) => { console.error(e.message); process.exitCode = 1; });
